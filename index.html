@@ -281,6 +281,17 @@
 
         <div class="panel">
             <h3>2. Выбери жребий</h3>
+
+            <div id="active-task-lock" style="display:none; background:rgba(0, 230, 118, 0.12); border:1.5px solid #00e676; border-radius:14px; padding:14px; text-align:center; box-shadow:0 0 20px rgba(0,230,118,0.25);">
+                <div style="font-size:11px; color:#69f0ae; text-transform:uppercase; letter-spacing:1px;">🔥 Идёт выполнение (Правило №11)</div>
+                <div id="lock-player-name" style="font-size:20px; font-weight:900; color:#fff; margin:4px 0;"></div>
+                <div id="lock-desire-text" style="font-size:14px; color:#e6e6e6; background:rgba(0,0,0,0.45); padding:10px; border-radius:8px; margin:8px 0;"></div>
+                <div style="font-size:11px; color:#aaa; margin-bottom:8px;">Игра заблокирована, пока Судья не скажет «Хорошо»</div>
+                <button class="btn-green" onclick="judgeApproveNow()">✅ Судья: Выполнено!</button>
+                <button class="btn-secondary" onclick="moveActiveToDebts()">📌 Не осилил → в «Долги на 30 дней»</button>
+            </div>
+
+            <div id="game-controls-wrap">
             <div class="mode-switch">
                 <button class="mode-btn active" onclick="setMode('wheel', this)">🎡 Рулетка 13</button>
                 <button class="mode-btn" onclick="setMode('cards', this)">🃏 Туз Пик</button>
@@ -304,6 +315,7 @@
             <div id="arena-dice" style="display:none; text-align:center;">
                 <div id="dice-results" style="margin:10px 0; font-size:15px;"></div>
                 <button class="btn-main" onclick="rollDice()">🎲 БРОСИТЬ КОСТИ</button>
+            </div>
             </div>
         </div>
     </div>
@@ -399,25 +411,47 @@
         let isRollingDice = false;
 
         // Звуковой движок с авто-разблокировкой на iPhone при первом касании
-        let audioCtx = null;
-        let audioUnlocked = false;
-        function unlockAudio() {
+        function makeWavDataUri(freq, durSec, vol = 0.4) {
+            const sampleRate = 22050;
+            const samples = Math.floor(sampleRate * durSec);
+            const buffer = new ArrayBuffer(44 + samples * 2);
+            const view = new DataView(buffer);
+            const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+            writeStr(0, 'RIFF');
+            view.setUint32(4, 36 + samples * 2, true);
+            writeStr(8, 'WAVE');
+            writeStr(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, 1, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * 2, true);
+            view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true);
+            writeStr(36, 'data');
+            view.setUint32(40, samples * 2, true);
+            for (let i = 0; i < samples; i++) {
+                const env = Math.max(0, 1 - i / samples);
+                const val = Math.sin(2 * Math.PI * freq * (i / sampleRate)) * env * vol;
+                view.setInt16(44 + i * 2, val * 32767, true);
+            }
+            let binary = '';
+            const bytes = new Uint8Array(buffer);
+            for (let i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]);
+            return 'data:audio/wav;base64,' + btoa(binary);
+        }
+
+        const SND_TICK = new Audio(makeWavDataUri(780, 0.04, 0.35));
+        const SND_CLICK = new Audio(makeWavDataUri(520, 0.06, 0.3));
+        const SND_LOSE = new Audio(makeWavDataUri(190, 0.45, 0.5));
+        const SND_WIN = new Audio(makeWavDataUri(680, 0.22, 0.4));
+
+        function unlockAudio() {}
+        function playTone(freq) {
             try {
-                if (!audioCtx) {
-                    const AC = window.AudioContext || window.webkitAudioContext;
-                    if (AC) audioCtx = new AC();
-                }
-                if (audioCtx && audioCtx.state === 'suspended') {
-                    audioCtx.resume();
-                }
-                if (audioCtx && !audioUnlocked) {
-                    const buffer = audioCtx.createBuffer(1, 1, 22050);
-                    const source = audioCtx.createBufferSource();
-                    source.buffer = buffer;
-                    source.connect(audioCtx.destination);
-                    source.start(0);
-                    audioUnlocked = true;
-                }
+                const snd = freq > 700 ? SND_TICK : (freq < 300 ? SND_LOSE : (freq > 600 ? SND_WIN : SND_CLICK));
+                snd.currentTime = 0;
+                snd.play().catch(() => {});
             } catch (e) {}
         }
 
@@ -804,10 +838,56 @@
         function closeShowOverlay() {
             document.getElementById('show-overlay').style.display = 'none';
         }
-                function acceptDesireNow() {
+        let activeLockTask = JSON.parse(localStorage.getItem('rotd_active_lock') || 'null');
+
+        function applyTaskLockUI() {
+            const lockBox = document.getElementById('active-task-lock');
+            const ctrlWrap = document.getElementById('game-controls-wrap');
+            if (!lockBox || !ctrlWrap) return;
+
+            if (activeLockTask) {
+                document.getElementById('lock-player-name').innerText = activeLockTask.player;
+                document.getElementById('lock-desire-text').innerText = activeLockTask.text;
+                lockBox.style.display = 'block';
+                ctrlWrap.style.display = 'none';
+            } else {
+                lockBox.style.display = 'none';
+                ctrlWrap.style.display = 'block';
+            }
+        }
+
+        function acceptDesireNow() {
             haptic();
-            playTone(680, 0.14, 'sine', 0.22);
+            playTone(680);
+            activeLockTask = { player: currentLoser, text: currentDesire };
+            localStorage.setItem('rotd_active_lock', JSON.stringify(activeLockTask));
             closeShowOverlay();
+            applyTaskLockUI();
+        }
+
+        function judgeApproveNow() {
+            if (!confirm('Судья подтверждает: выполнено с полной отдачей (Правило №11)?')) return;
+            haptic();
+            playTone(680);
+            activeLockTask = null;
+            localStorage.removeItem('rotd_active_lock');
+            applyTaskLockUI();
+        }
+
+        function moveActiveToDebts() {
+            if (!activeLockTask) return;
+            debts.unshift({
+                id: Date.now(),
+                player: activeLockTask.player,
+                text: activeLockTask.text,
+                expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000
+            });
+            localStorage.setItem('rotd_debts', JSON.stringify(debts));
+            updateDebtBadge();
+            activeLockTask = null;
+            localStorage.removeItem('rotd_active_lock');
+            applyTaskLockUI();
+            alert('Перенесено в «Долги на 30 дней»!');
         }
 
         // 6. Трекер долгов (Правило №5 — 30 дней)
@@ -866,6 +946,7 @@
         renderPlayers();
         drawWheel();
         updateDebtBadge();
+        applyTaskLockUI();
     </script>
 </body>
 </html>
