@@ -628,10 +628,12 @@
             ctx.stroke();
         }
 
-        function spinWheel() {
-            if (isSpinning) return;
-            isSpinning = true;
-            haptic();
+                } else {
+                    isSpinning = false;
+                    const pointerAngle = (1.5 * Math.PI - (wheelAngle % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+                    const winnerIdx = Math.floor(pointerAngle / arc) % n;
+                    setTimeout(() => showLoser(winnerIdx), 450);
+                }
 
             const extraSpins = (5 + Math.random() * 5) * 2 * Math.PI;
             const startAngle = wheelAngle;
@@ -666,7 +668,58 @@
             }
             requestAnimationFrame(animate);
         }
+        function spinWheel() {
+            if (isSpinning) return;
+            isSpinning = true;
+            const btn = document.getElementById('spin-btn');
+            if (btn) {
+                btn.disabled = true;
+                btn.style.opacity = '0.5';
+                btn.innerText = '⏳ КРУТИТСЯ...';
+            }
+            haptic();
 
+            const extraSpins = (5 + Math.random() * 5) * 2 * Math.PI;
+            const startAngle = wheelAngle;
+            const targetAngle = startAngle + extraSpins;
+            const duration = 3600;
+            const startTime = performance.now();
+            let lastSector = -1;
+
+            function animate(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const ease = 1 - Math.pow(1 - progress, 4);
+                wheelAngle = startAngle + (targetAngle - startAngle) * ease;
+                drawWheel();
+
+                const n = players.length;
+                const arc = (2 * Math.PI) / n;
+                const curSector = Math.floor((wheelAngle % (2 * Math.PI)) / arc);
+                if (curSector !== lastSector) {
+                    lastSector = curSector;
+                    playTone(760, 0.035, 'triangle', 0.14);
+                }
+
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    const pointerAngle = (1.5 * Math.PI - (wheelAngle % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+                    const winnerIdx = Math.floor(pointerAngle / arc) % n;
+                    setTimeout(() => {
+                        showLoser(winnerIdx);
+                        isSpinning = false;
+                        const btn = document.getElementById('spin-btn');
+                        if (btn) {
+                            btn.disabled = false;
+                            btn.style.opacity = '1';
+                            btn.innerText = '🔥 КРУТИТЬ РУЛЕТКУ';
+                        }
+                    }, 450);
+                }
+            }
+            requestAnimationFrame(animate);
+        }
         // Режим Б: Туз Пик (3D-переворот)
         function initCards() {
             const grid = document.getElementById('cards-grid');
