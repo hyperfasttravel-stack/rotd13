@@ -2,13 +2,13 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>ROTD 13 | Roulette on the Desire</title>
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="logo.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" content="#e50914">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="theme-color" content="#0b0b0e">
     <style>
         :root {
             --bg: #0b0b0e;
@@ -16,6 +16,20 @@
             --red: #e50914;
             --red-glow: rgba(229, 9, 20, 0.65);
             --silver: #d0d5dd;
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html {
+            background-color: #0b0b0e !important;
+            height: 100%;
+        }
+        body {
+            margin: 0;
+            padding: env(safe-area-inset-top, 0px) 0 85px 0;
+            background-color: #0b0b0e !important;
+            background-image: radial-gradient(circle at top, #28080c 0%, #0b0b0e 55%);
+            color: #fff;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            min-height: 100vh;
         }
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         body {
@@ -188,12 +202,15 @@
 
     <div id="tab-play" class="section active">
         <div class="panel">
-            <h3>1. Участники раунда</h3>
-            <div class="player-row">
+            <h3>1. Участники и их желания</h3>
+            <div class="player-row" style="flex-direction:column; gap:6px;">
                 <input type="text" id="player-input" placeholder="Имя игрока (например, Макс)">
-                <button class="btn-secondary" style="width:auto; margin:0; padding:0 14px;" onclick="addPlayer()">+</button>
+                <div style="display:flex; gap:6px;">
+                    <input type="text" id="player-desire-input" placeholder="Желание, которое он загадает (необязательно)">
+                    <button class="btn-main" style="width:auto; margin:0; padding:0 16px; font-size:18px;" onclick="addPlayer()">+</button>
+                </div>
             </div>
-            <div class="chips" id="players-list"></div>
+            <div id="players-list" style="margin-top:10px; display:flex; flex-direction:column; gap:6px;"></div>
         </div>
 
         <div class="panel">
@@ -269,31 +286,70 @@
             "Игра — это тайна. Мы не говорим, что это игра. Мы просто делаем."
         ];
 
+        // 25 запасных идей желаний (если игрок не придумал своё)
         const DESIRE_IDEAS = [
-            "Сделать 50 приседаний в общественном месте с абсолютно серьёзным лицом (по Правилу №9 — не говорить про игру!).",
+            "Сделать 50 приседаний в людном месте с абсолютно серьёзным лицом (по Правилу №9 — не говорить про игру!).",
             "Подойти к прохожему и с умным видом спросить, какой сейчас год, поблагодарить и уйти.",
-            "Съесть лимон без сахара, не поморщившись (если судья скажет «плохо» — переделывать!).",
-            "Спеть припев любой известной песни на улице так, будто выступаешь на стадионе.",
+            "Съесть половину лимона без сахара, не поморщившись (если судья скажет «плохо» — переделывать!).",
+            "Спеть припев известной песни на улице так, будто выступаешь на стадионе.",
             "Простоять в планке 2 минуты на выбранной локации с карты Fast Travel.",
-            "Заказать в кофейне самый странный напиток по совету бариста и выпить до дна.",
-            "Пройти 100 метров гусиным шагом в парке, отвечая прохожим, что это новая олимпийская разминка.",
+            "Заказать в кофейне самый необычный напиток на вкус бариста и выпить до дна.",
+            "Пройти 50 метров гусиным шагом в парке, отвечая прохожим, что это новая разминка.",
             "Окунуться в холодную купель или водоём (если позволяет погода и безопасность по Правилу №8).",
-            "Сделать комплимент 5 незнакомым людям подряд и пожелать им отличного дня.",
-            "Весь следующий час разговаривать исключительно шёпотом или с театральным акцентом."
+            "Сделать искренний комплимент 5 незнакомым людям подряд и пожелать отличного дня.",
+            "Весь следующий час разговаривать исключительно шёпотом или с театральным акцентом.",
+            "Попросить у прохожего на улице сфотографировать тебя на фоне обычного столба в максимально эпичной позе.",
+            "Зайти в магазин и с серьёзным видом спросить, продаётся ли у них «левая резьба для воздуха».",
+            "Отжаться 30 раз прямо на набережной или смотровой площадке под контролем судьи.",
+            "Станцевать 30 секунд под музыку из наушников посреди площади без объяснения причин.",
+            "Всю следующую поездку в машине сидеть на заднем сиденье как важный босс и обращаться к водителю «Шеф».",
+            "Купить самый острый соус или перец и съесть ложку без воды в течение 3 минут.",
+            "Позвонить другу и 1 минуту убеждать его, что видел в городе снежного человека.",
+            "Простоять на одной ноге 3 минуты с закрытыми глазами.",
+            "Сделать селфи с 3 случайными людьми на улице (не упоминая про спор и игру!).",
+            "Пройтись лунной походкой Майкла Джексона по пешеходному переходу.",
+            "Весь вечер отвечать на любые вопросы только вопросом на вопрос.",
+            "Нарисовать на руке часы ручкой и 3 раза спросить у прохожих, правильно ли они идут.",
+            "Съесть мороженое на улице в холодную погоду с видом, будто сейчас +35 градусов.",
+            "Прочитать любое детское стихотворение с выражением на камеру в людном месте.",
+            "Угостить кофе или водой первого встречного человека на локации."
         ];
 
-        let players = JSON.parse(localStorage.getItem('rotd_players') || '["Игрок 1", "Игрок 2"]');
+        // Игроки теперь хранятся как объекты: { name: "...", desire: "..." }
+        let rawPlayers = JSON.parse(localStorage.getItem('rotd_players_v2') || 'null');
+        let players = rawPlayers || [
+            { name: "Игрок 1", desire: "" },
+            { name: "Игрок 2", desire: "" }
+        ];
         let debts = JSON.parse(localStorage.getItem('rotd_debts') || '[]');
         let currentLoser = '';
         let currentDesire = '';
         let wheelAngle = 0;
         let isSpinning = false;
 
+        // Звуковые эффекты (синтезатор Web Audio — работает без внешних файлов)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playTone(freq, duration = 0.08, type = 'sine', vol = 0.15) {
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {}
+        }
+
         function haptic() {
             if (navigator.vibrate) navigator.vibrate(25);
         }
 
-        // 1. Таймер до следующего 13-го числа (время Самара / локальное)
+        // 1. Таймер до следующего 13-го числа
         function updateCountdown() {
             const now = new Date();
             const lbl = document.getElementById('cd-label');
@@ -323,6 +379,7 @@
         // 2. Переключение вкладок
         function switchTab(tabName, btn) {
             haptic();
+            playTone(520, 0.05);
             document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
             document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
             btn.classList.add('active');
@@ -330,22 +387,34 @@
             if (tabName === 'debts') renderDebts();
         }
 
-        // 3. Управление игроками
+        // 3. Управление игроками и их желаниями
         function savePlayers() {
-            localStorage.setItem('rotd_players', JSON.stringify(players));
+            localStorage.setItem('rotd_players_v2', JSON.stringify(players));
             renderPlayers();
             drawWheel();
             initCards();
         }
 
         function addPlayer() {
-            const inp = document.getElementById('player-input');
-            const name = inp.value.trim();
-            if (!name) return;
+            const nameInp = document.getElementById('player-input');
+            const desInp = document.getElementById('player-desire-input');
+            const name = nameInp.value.trim();
+            const desire = desInp.value.trim();
+            if (!name) { alert('Введите имя игрока!'); return; }
             if (players.length >= 8) { alert('Максимум 8 игроков'); return; }
-            players.push(name);
-            inp.value = '';
+            players.push({ name, desire });
+            nameInp.value = '';
+            desInp.value = '';
             haptic();
+            playTone(640, 0.07);
+            savePlayers();
+        }
+
+        function editPlayerDesire(idx) {
+            const p = players[idx];
+            const next = prompt(`Желание, которое загадывает «${p.name}» (оставь пустым для случайной идеи):`, p.desire || '');
+            if (next === null) return;
+            players[idx].desire = next.trim();
             savePlayers();
         }
 
@@ -359,13 +428,23 @@
         function renderPlayers() {
             const box = document.getElementById('players-list');
             box.innerHTML = players.map((p, i) => `
-                <div class="chip">${p} <span onclick="removePlayer(${i})">×</span></div>
+                <div style="background:rgba(229,9,20,0.12); border:1px solid rgba(229,9,20,0.55); border-radius:10px; padding:8px 10px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                    <div style="flex:1; min-width:0;">
+                        <div style="font-weight:bold; font-size:14px; color:#fff;">${p.name}</div>
+                        <div style="font-size:11.5px; color:${p.desire ? '#ff8a8a' : '#888'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                            ${p.desire ? '🎯 ' + p.desire : '🎲 Желание не вписано (возьмём из банка)'}
+                        </div>
+                    </div>
+                    <button onclick="editPlayerDesire(${i})" style="background:rgba(255,255,255,0.1); border:1px solid #666; color:#fff; border-radius:6px; padding:5px 8px; font-size:11px; cursor:pointer;">✏️ Желание</button>
+                    <span onclick="removePlayer(${i})" style="color:#ff4d5a; font-weight:bold; font-size:18px; cursor:pointer; padding:0 4px;">×</span>
+                </div>
             `).join('');
         }
 
         // 4. Режимы жребия
         function setMode(mode, btn) {
             haptic();
+            playTone(480, 0.05);
             document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
             document.getElementById('arena-wheel').style.display = mode === 'wheel' ? 'block' : 'none';
@@ -401,7 +480,7 @@
                 ctx.textAlign = 'right';
                 ctx.fillStyle = '#fff';
                 ctx.font = 'bold 14px Arial';
-                ctx.fillText(players[i].slice(0, 12), r - 14, 5);
+                ctx.fillText(players[i].name.slice(0, 12), r - 14, 5);
                 ctx.restore();
             }
             ctx.beginPath();
@@ -423,6 +502,7 @@
             const targetAngle = startAngle + extraSpins;
             const duration = 3600;
             const startTime = performance.now();
+            let lastSector = -1;
 
             function animate(now) {
                 const elapsed = now - startTime;
@@ -431,15 +511,21 @@
                 wheelAngle = startAngle + (targetAngle - startAngle) * ease;
                 drawWheel();
 
+                const n = players.length;
+                const arc = (2 * Math.PI) / n;
+                const curSector = Math.floor((wheelAngle % (2 * Math.PI)) / arc);
+                if (curSector !== lastSector) {
+                    lastSector = curSector;
+                    playTone(750, 0.03, 'triangle', 0.08);
+                }
+
                 if (progress < 1) {
                     requestAnimationFrame(animate);
                 } else {
                     isSpinning = false;
-                    const n = players.length;
-                    const arc = (2 * Math.PI) / n;
                     const pointerAngle = (1.5 * Math.PI - (wheelAngle % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
                     const winnerIdx = Math.floor(pointerAngle / arc) % n;
-                    showLoser(players[winnerIdx]);
+                    showLoser(winnerIdx);
                 }
             }
             requestAnimationFrame(animate);
@@ -450,58 +536,96 @@
             const grid = document.getElementById('cards-grid');
             const loserIdx = Math.floor(Math.random() * players.length);
             grid.innerHTML = players.map((p, idx) => `
-                <div class="play-card" onclick="revealCard(this, '${p.replace(/'/g, "\\'")}', ${idx === loserIdx})">
+                <div class="play-card" onclick="revealCard(this, ${idx}, ${idx === loserIdx})">
                     <div style="font-size:28px; margin-bottom:4px;">🂠</div>
-                    <div style="font-weight:bold; font-size:14px;">${p}</div>
+                    <div style="font-weight:bold; font-size:14px;">${p.name}</div>
                     <div style="font-size:11px; color:#888; margin-top:2px;">Нажми, чтобы открыть</div>
                 </div>
             `).join('');
         }
 
-        function revealCard(el, playerName, isLoser) {
+        function revealCard(el, playerIdx, isLoser) {
             if (el.classList.contains('revealed')) return;
             haptic();
+            const playerName = players[playerIdx].name;
             el.classList.add('revealed', isLoser ? 'loser' : 'safe');
             if (isLoser) {
                 el.innerHTML = `<div style="font-size:32px;">♠️</div><div style="font-weight:900; color:#ff4d5a;">ТУЗ ПИК!</div><div style="font-size:13px;">${playerName}</div>`;
-                showLoser(playerName);
+                showLoser(playerIdx);
             } else {
+                playTone(580, 0.08);
                 el.innerHTML = `<div style="font-size:28px;">♥️</div><div style="color:#aaa;">Пронесло</div><div style="font-size:13px;">${playerName}</div>`;
             }
         }
 
-        // Режим В: Кости
+        // Режим В: Кости (с проверкой НИЧЬЕЙ при одинаковом минимальном числе!)
         function rollDice() {
             haptic();
+            playTone(320, 0.12, 'square', 0.12);
+            document.getElementById('round-result').style.display = 'none';
             const resBox = document.getElementById('dice-results');
-            let minRoll = 999;
-            let loser = players[0];
-            let html = '';
 
-            players.forEach(p => {
-                const roll = Math.floor(Math.random() * 6) + 1;
-                if (roll < minRoll) {
-                    minRoll = roll;
-                    loser = p;
-                }
-                html += `<div style="padding:6px; border-bottom:1px solid #2a2a35;">🎲 <b>${p}</b>: выбросил <span style="color:#ff4d5a; font-weight:900; font-size:18px;">${roll}</span></div>`;
-            });
+            const rolls = players.map((p, idx) => ({
+                idx,
+                name: p.name,
+                val: Math.floor(Math.random() * 6) + 1
+            }));
+
+            const minRoll = Math.min(...rolls.map(r => r.val));
+            const lowestPlayers = rolls.filter(r => r.val === minRoll);
+
+            let html = rolls.map(r => `
+                <div style="padding:7px; border-bottom:1px solid #2a2a35; ${r.val === minRoll ? 'color:#ff8a8a;' : ''}">
+                    🎲 <b>${r.name}</b>: выбросил <span style="color:#ff4d5a; font-weight:900; font-size:19px;">${r.val}</span>
+                </div>
+            `).join('');
+
+            if (lowestPlayers.length > 1) {
+                // Ничья! Одинаковое минимальное число — перебрасываем!
+                if (navigator.vibrate) navigator.vibrate([50, 40, 50]);
+                html += `
+                    <div style="margin-top:10px; padding:10px; border-radius:10px; background:rgba(255,170,0,0.18); border:1px solid #ffaa00; color:#ffd54f; font-weight:bold; font-size:13px;">
+                        ⚔️ НИЧЬЯ (${minRoll} и ${minRoll})! Перебросьте кости!
+                    </div>
+                `;
+                resBox.innerHTML = html;
+                return;
+            }
+
             resBox.innerHTML = html;
-            showLoser(loser);
+            showLoser(lowestPlayers[0].idx);
         }
 
-        // Показ проигравшего и идеи желания
-        function showLoser(name) {
-            if (navigator.vibrate) navigator.vibrate([80, 50, 120]);
-            currentLoser = name;
-            document.getElementById('loser-name').innerText = name;
-            pickRandomDesire();
+        // Показ проигравшего и приоритет своего желания от победителя
+        function showLoser(loserIdx) {
+            if (navigator.vibrate) navigator.vibrate([90, 50, 140]);
+            playTone(220, 0.35, 'sawtooth', 0.16);
+
+            const loserObj = players[loserIdx];
+            currentLoser = loserObj.name;
+            document.getElementById('loser-name').innerText = currentLoser;
+
+            // Ищем игроков, которые НЕ проиграли и вписали своё желание
+            const customDesires = players
+                .filter((_, idx) => idx !== loserIdx && players[idx].desire && players[idx].desire.trim() !== '')
+                .map(p => ({ from: p.name, text: p.desire.trim() }));
+
+            if (customDesires.length > 0) {
+                const picked = customDesires[Math.floor(Math.random() * customDesires.length)];
+                currentDesire = picked.text;
+                document.getElementById('desire-suggestion').innerHTML =
+                    `<span style="color:#ff4d5a; font-weight:bold;">🎯 Загадал ${picked.from}:</span><br>${currentDesire}`;
+            } else {
+                pickRandomDesire();
+            }
+
             document.getElementById('round-result').style.display = 'block';
         }
 
         function pickRandomDesire() {
             currentDesire = DESIRE_IDEAS[Math.floor(Math.random() * DESIRE_IDEAS.length)];
-            document.getElementById('desire-suggestion').innerText = "💡 Идея: " + currentDesire;
+            document.getElementById('desire-suggestion').innerHTML =
+                `<span style="color:#aaa; font-size:11px;">💡 Идея из банка (всего ${DESIRE_IDEAS.length} шт.):</span><br>${currentDesire}`;
         }
 
         // 5. Трекер долгов (Правило №5 — 30 дней)
