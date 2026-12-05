@@ -609,34 +609,6 @@
             savePlayers();
         }
 
-        function editPlayerName(idx) {
-            const p = players[idx];
-            const nextName = prompt('Изменить имя игрока:', p.name);
-            if (!nextName || !nextName.trim()) return;
-            players[idx].name = nextName.trim();
-            haptic();
-            savePlayers();
-        }
-
-        function renderPlayers() {
-            const box = document.getElementById('players-list');
-            box.innerHTML = players.map((p, i) => `
-                <div style="background:rgba(229,9,20,0.12); border:1px solid rgba(229,9,20,0.55); border-radius:10px; padding:8px 10px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                    <div style="flex:1; min-width:0;">
-                        <div style="font-weight:bold; font-size:14px; color:#fff; display:flex; align-items:center; gap:6px;">
-                            <span>${p.name}</span>
-                            <span onclick="editPlayerName(${i})" style="cursor:pointer; font-size:13px; opacity:0.85;" title="Изменить имя">✏️</span>
-                        </div>
-                        <div style="font-size:11.5px; color:${p.desire ? '#ff8a8a' : '#888'};">
-                            ${p.desire ? '🔒 Желание засекречено' : '🎲 Желание не вписано (из банка)'}
-                        </div>
-                    </div>
-                    <button onclick="editPlayerDesire(${i})" style="background:rgba(255,255,255,0.1); border:1px solid #666; color:#fff; border-radius:6px; padding:5px 8px; font-size:11px; cursor:pointer;">🔒 Загадать</button>
-                    <span onclick="removePlayer(${i})" style="color:#ff4d5a; font-weight:bold; font-size:18px; cursor:pointer; padding:0 4px;">×</span>
-                </div>
-            `).join('');
-        }
-
         // 4. Режимы жребия
         function setMode(mode, btn) {
             haptic();
@@ -695,6 +667,18 @@
             ctx.strokeStyle = '#fff';
             ctx.stroke();
         }
+
+        function spinWheel() {
+            if (isSpinning) return;
+            isSpinning = true;
+            const btn = document.getElementById('spin-btn');
+            const hypeEl = document.getElementById('wheel-hype-text');
+            if (btn) {
+                btn.disabled = true;
+                btn.style.opacity = '0.5';
+                btn.innerText = '⏳ КРУТИТСЯ...';
+            }
+            if (hypeEl) hypeEl.innerText = HYPE_LINES[0];
             haptic();
 
             const extraSpins = (5 + Math.random() * 5) * 2 * Math.PI;
@@ -711,12 +695,17 @@
                 wheelAngle = startAngle + (targetAngle - startAngle) * ease;
                 drawWheel();
 
+                if (hypeEl) {
+                    const lineIdx = Math.min(HYPE_LINES.length - 1, Math.floor(progress * HYPE_LINES.length));
+                    hypeEl.innerText = HYPE_LINES[lineIdx];
+                }
+
                 const n = players.length;
                 const arc = (2 * Math.PI) / n;
                 const curSector = Math.floor((wheelAngle % (2 * Math.PI)) / arc);
                 if (curSector !== lastSector) {
                     lastSector = curSector;
-                    playTone(760, 0.035, 'triangle', 0.14);
+                    playTone(760);
                 }
 
                 if (progress < 1) {
@@ -724,6 +713,7 @@
                 } else {
                     const pointerAngle = (1.5 * Math.PI - (wheelAngle % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
                     const winnerIdx = Math.floor(pointerAngle / arc) % n;
+                    if (hypeEl) hypeEl.innerText = `💥 Попал: ${players[winnerIdx].name}!`;
                     setTimeout(() => {
                         showLoser(winnerIdx);
                         isSpinning = false;
@@ -736,6 +726,8 @@
                     }, 450);
                 }
             }
+            requestAnimationFrame(animate);
+        }
             requestAnimationFrame(animate);
         }
         // Режим Б: Туз Пик (3D-переворот)
@@ -833,12 +825,14 @@
         }
 
         // 5. КИНЕМАТОГРАФИЧНЫЙ ПОКАЗ ПО ЦЕНТРУ ЭКРАНА
-            const loserColor = loserObj.color || '#ff1e2d';
-            verdictEl.style.textShadow = `0 0 12px ${loserColor}, 0 0 28px ${loserColor}, 0 0 50px ${loserColor}`;
-            verdictEl.innerHTML = `<span style="color:${loserColor};">${currentLoser}</span><br>ПРОИГРАЛ!`;
+        // 5. КИНЕМАТОГРАФИЧНЫЙ ПОКАЗ ПО ЦЕНТРУ ЭКРАНА
+        function showLoser(loserIdx) {
+            if (navigator.vibrate) navigator.vibrate([100, 60, 160]);
+            playTone(190);
 
             const loserObj = players[loserIdx];
             currentLoser = loserObj.name;
+            const loserColor = loserObj.color || '#ff1e2d';
 
             // Раскрываем ТОЛЬКО желание победителя (того, кто НЕ проиграл)
             const winnersWithDesire = players
@@ -854,11 +848,8 @@
             desireStageEl.classList.remove('visible');
             verdictEl.style.display = 'block';
             verdictEl.classList.remove('visible');
-            verdictEl.innerText = `${currentLoser}\nПРОИГРАЛ!`;
-
-            overlay.style.display = 'flex';
-
-            // 1. Плавное появление неоновой надписи «ИМЯ ПРОИГРАЛ!»
+            verdictEl.style.textShadow = `0 0 12px ${loserColor}, 0 0 28px ${loserColor}, 0 0 50px ${loserColor}`;
+            verdictEl.innerHTML = `<span style="color:${loserColor};">${currentLoser}</span><br>ПРОИГРАЛ!`;
             setTimeout(() => {
                 verdictEl.classList.add('visible');
             }, 60);
