@@ -726,8 +726,7 @@
                     }, 450);
                 }
             }
-            requestAnimationFrame(animate);
-        }
+
             requestAnimationFrame(animate);
         }
         // Режим Б: Туз Пик (3D-переворот)
@@ -850,6 +849,9 @@
             verdictEl.classList.remove('visible');
             verdictEl.style.textShadow = `0 0 12px ${loserColor}, 0 0 28px ${loserColor}, 0 0 50px ${loserColor}`;
             verdictEl.innerHTML = `<span style="color:${loserColor};">${currentLoser}</span><br>ПРОИГРАЛ!`;
+
+            overlay.style.display = 'flex';
+
             setTimeout(() => {
                 verdictEl.classList.add('visible');
             }, 60);
