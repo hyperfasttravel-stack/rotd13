@@ -107,6 +107,14 @@
             background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.25);
             color: #fff; font-weight: bold; font-size: 13px; cursor: pointer; margin-top: 8px;
         }
+        .btn-green {
+            width: 100%; padding: 13px; border-radius: 12px;
+            border: 1.5px solid #00e676;
+            background: linear-gradient(135deg, rgba(0, 230, 118, 0.25) 0%, rgba(0, 140, 70, 0.45) 100%);
+            color: #69f0ae; font-size: 15px; font-weight: 800; letter-spacing: 0.4px;
+            cursor: pointer; box-shadow: 0 0 18px rgba(0, 230, 118, 0.45); margin-top: 8px;
+        }
+        .btn-green:active { transform: scale(0.97); }
 
         .wheel-wrap { position: relative; width: 250px; height: 250px; margin: 10px auto; }
         .wheel-pointer {
@@ -324,14 +332,13 @@
                 <div id="desire-final-text" class="neon-desire-text"></div>
             </div>
             <button class="btn-secondary" id="reroll-bank-btn" style="display:none;" onclick="pickRandomDesireOverlay()">🎲 Другая идея из банка (25 шт.)</button>
+            <button class="btn-green" onclick="acceptDesireNow()">✅ Выполнить сейчас</button>
             <button class="btn-main" onclick="saveToDebts()">📌 Записать в «Долги на 30 дней»</button>
-            <button class="btn-secondary" onclick="closeShowOverlay()">✖ Закрыть экран</button>
         </div>
-    </div>
 
     <div class="map-promo-bar">
         <div style="font-size:12px; color:#ccc;">Ищешь локацию для спора?</div>
-        <a href="https://github.io" target="_blank">🗺 Карта Fast Travel</a>
+        <a href="https://hyperfasttravel-stack.github.io/fast_travel_map2.0/?src=rotd13" target="_blank">🗺 Карта Fast Travel</a>
     </div>
     <script>
         const RULES_LIST = [
@@ -504,12 +511,24 @@
             savePlayers();
         }
 
+        function editPlayerName(idx) {
+            const p = players[idx];
+            const nextName = prompt('Изменить имя игрока:', p.name);
+            if (!nextName || !nextName.trim()) return;
+            players[idx].name = nextName.trim();
+            haptic();
+            savePlayers();
+        }
+
         function renderPlayers() {
             const box = document.getElementById('players-list');
             box.innerHTML = players.map((p, i) => `
                 <div style="background:rgba(229,9,20,0.12); border:1px solid rgba(229,9,20,0.55); border-radius:10px; padding:8px 10px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
                     <div style="flex:1; min-width:0;">
-                        <div style="font-weight:bold; font-size:14px; color:#fff;">${p.name}</div>
+                        <div style="font-weight:bold; font-size:14px; color:#fff; display:flex; align-items:center; gap:6px;">
+                            <span>${p.name}</span>
+                            <span onclick="editPlayerName(${i})" style="cursor:pointer; font-size:13px; opacity:0.85;" title="Изменить имя">✏️</span>
+                        </div>
                         <div style="font-size:11.5px; color:${p.desire ? '#ff8a8a' : '#888'};">
                             ${p.desire ? '🔒 Желание засекречено' : '🎲 Желание не вписано (из банка)'}
                         </div>
@@ -766,6 +785,11 @@
 
         function closeShowOverlay() {
             document.getElementById('show-overlay').style.display = 'none';
+        }
+                function acceptDesireNow() {
+            haptic();
+            playTone(680, 0.14, 'sine', 0.22);
+            closeShowOverlay();
         }
 
         // 6. Трекер долгов (Правило №5 — 30 дней)
