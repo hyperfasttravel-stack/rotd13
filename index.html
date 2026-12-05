@@ -271,7 +271,8 @@
             <div style="display:flex; flex-direction:column; gap:6px;">
                 <input type="text" id="player-input" placeholder="Имя игрока (например, Макс)">
                 <div style="display:flex; gap:6px; align-items:center;">
-                    <input type="text" id="player-desire-input" placeholder="Желание (необязательно — иначе из банка)">
+                    <input type="text" id="player-desire-input" placeholder="Своё желание или жми 🎲">
+                    <button type="button" onclick="fillBankIdea()" style="background:#1c1c24; border:1px solid #ff4d5a; color:#ff8a8a; border-radius:10px; padding:10px 12px; cursor:pointer; font-size:16px;" title="Взять идею из банка">🎲</button>
                     <button class="btn-main" style="width:auto; margin:0; padding:10px 18px; font-size:18px;" onclick="addPlayer()">+</button>
                 </div>
             </div>
@@ -399,6 +400,7 @@
 
         // Звуковой движок с авто-разблокировкой на iPhone при первом касании
         let audioCtx = null;
+        let audioUnlocked = false;
         function unlockAudio() {
             try {
                 if (!audioCtx) {
@@ -408,7 +410,23 @@
                 if (audioCtx && audioCtx.state === 'suspended') {
                     audioCtx.resume();
                 }
+                if (audioCtx && !audioUnlocked) {
+                    const buffer = audioCtx.createBuffer(1, 1, 22050);
+                    const source = audioCtx.createBufferSource();
+                    source.buffer = buffer;
+                    source.connect(audioCtx.destination);
+                    source.start(0);
+                    audioUnlocked = true;
+                }
             } catch (e) {}
+        }
+
+        function fillBankIdea() {
+            unlockAudio();
+            haptic();
+            playTone(620, 0.06);
+            const inp = document.getElementById('player-desire-input');
+            inp.value = DESIRE_IDEAS[Math.floor(Math.random() * DESIRE_IDEAS.length)];
         }
         document.addEventListener('touchstart', unlockAudio, { passive: true });
         document.addEventListener('click', unlockAudio, { passive: true });
