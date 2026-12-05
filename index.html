@@ -138,19 +138,46 @@
         }
         canvas#wheel { width: 250px; height: 250px; border-radius: 50%; border: 3px solid var(--red); box-shadow: 0 0 22px var(--red-glow); }
 
-        .cards-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px; }
+               .cards-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px; perspective: 800px; }
         .play-card {
             background: linear-gradient(145deg, #1a1a24, #0d0d12);
             border: 1.5px solid var(--red); border-radius: 12px;
             padding: 18px 10px; text-align: center; cursor: pointer;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.6); transition: transform 0.2s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.6);
+            transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.3s, box-shadow 0.3s;
+            transform-style: preserve-3d;
+        }
+        .play-card.flipping {
+            transform: rotateY(180deg) scale(1.05);
         }
         .play-card.revealed.loser {
             background: linear-gradient(145deg, #4a0408, #1a0203);
-            border-color: #ff4d5a; box-shadow: 0 0 20px var(--red-glow);
+            border-color: #ff4d5a; box-shadow: 0 0 24px var(--red-glow);
+            animation: cardShake 0.4s ease;
         }
         .play-card.revealed.safe { border-color: #444; opacity: 0.65; }
-
+        @keyframes cardShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px) rotate(-2deg); }
+            75% { transform: translateX(6px) rotate(2deg); }
+        }
+        .dice-cube {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 38px; height: 38px; border-radius: 9px;
+            background: linear-gradient(145deg, #252530, #121218);
+            border: 1.5px solid var(--red);
+            color: #ff4d5a; font-weight: 900; font-size: 20px;
+            box-shadow: 0 0 12px rgba(229,9,20,0.45);
+        }
+        .dice-cube.rolling {
+            animation: diceTumble 0.18s infinite linear;
+            color: #fff; border-color: #fff;
+        }
+        @keyframes diceTumble {
+            0% { transform: rotate(0deg) scale(1.08); }
+            50% { transform: rotate(180deg) scale(0.95); }
+            100% { transform: rotate(360deg) scale(1.08); }
+        }
         .result-banner {
             display: none; margin-top: 12px; padding: 14px; border-radius: 12px;
             background: rgba(229, 9, 20, 0.22); border: 1.5px solid #ff4d5a;
@@ -202,12 +229,14 @@
 
     <div id="tab-play" class="section active">
         <div class="panel">
-            <h3>1. Участники и их желания</h3>
+            <h3>1. Участники и тайные желания</h3>
+            <p style="font-size:11.5px; color:#aaa; margin:-4px 0 8px;">Впиши имя и тайное желание → нажми <b>«+»</b> → передай телефон следующему.</p>
             <div class="player-row" style="flex-direction:column; gap:6px;">
                 <input type="text" id="player-input" placeholder="Имя игрока (например, Макс)">
-                <div style="display:flex; gap:6px;">
-                    <input type="text" id="player-desire-input" placeholder="Желание, которое он загадает (необязательно)">
-                    <button class="btn-main" style="width:auto; margin:0; padding:0 16px; font-size:18px;" onclick="addPlayer()">+</button>
+                <div style="display:flex; gap:6px; align-items:center;">
+                    <input type="password" id="player-desire-input" placeholder="Тайное желание (скроется после нажатия +)">
+                    <button type="button" onclick="toggleSecretInput()" style="background:#1c1c24; border:1px solid #444; color:#ccc; border-radius:10px; padding:10px 12px; cursor:pointer; font-size:15px;" title="Показать/скрыть при вводе">👁</button>
+                    <button class="btn-main" style="width:auto; margin:0; padding:10px 16px; font-size:18px;" onclick="addPlayer()">+</button>
                 </div>
             </div>
             <div id="players-list" style="margin-top:10px; display:flex; flex-direction:column; gap:6px;"></div>
@@ -395,6 +424,11 @@
             initCards();
         }
 
+        function toggleSecretInput() {
+            const inp = document.getElementById('player-desire-input');
+            inp.type = inp.type === 'password' ? 'text' : 'password';
+        }
+
         function addPlayer() {
             const nameInp = document.getElementById('player-input');
             const desInp = document.getElementById('player-desire-input');
@@ -405,9 +439,35 @@
             players.push({ name, desire });
             nameInp.value = '';
             desInp.value = '';
+            desInp.type = 'password'; // Снова прячем под точки для следующего игрока
             haptic();
             playTone(640, 0.07);
             savePlayers();
+        }
+
+        function editPlayerDesire(idx) {
+            const p = players[idx];
+            if (!confirm(`Передать телефон игроку «${p.name}», чтобы он тайно вписал своё желание?`)) return;
+            const next = prompt(`Тайное желание игрока «${p.name}» (никто не увидит до финала раунда):`, '');
+            if (next === null) return;
+            players[idx].desire = next.trim();
+            savePlayers();
+        }
+
+        function renderPlayers() {
+            const box = document.getElementById('players-list');
+            box.innerHTML = players.map((p, i) => `
+                <div style="background:rgba(229,9,20,0.12); border:1px solid rgba(229,9,20,0.55); border-radius:10px; padding:8px 10px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                    <div style="flex:1; min-width:0;">
+                        <div style="font-weight:bold; font-size:14px; color:#fff;">${p.name}</div>
+                        <div style="font-size:11.5px; color:${p.desire ? '#ff8a8a' : '#888'};">
+                            ${p.desire ? '🔒 Желание засекречено' : '🎲 Желание не вписано (возьмём из банка)'}
+                        </div>
+                    </div>
+                    <button onclick="editPlayerDesire(${i})" style="background:rgba(255,255,255,0.1); border:1px solid #666; color:#fff; border-radius:6px; padding:5px 8px; font-size:11px; cursor:pointer;">🔒 Загадать</button>
+                    <span onclick="removePlayer(${i})" style="color:#ff4d5a; font-weight:bold; font-size:18px; cursor:pointer; padding:0 4px;">×</span>
+                </div>
+            `).join('');
         }
 
         function editPlayerDesire(idx) {
@@ -545,17 +605,111 @@
         }
 
         function revealCard(el, playerIdx, isLoser) {
-            if (el.classList.contains('revealed')) return;
+            if (el.classList.contains('revealed') || el.classList.contains('flipping')) return;
             haptic();
-            const playerName = players[playerIdx].name;
-            el.classList.add('revealed', isLoser ? 'loser' : 'safe');
-            if (isLoser) {
-                el.innerHTML = `<div style="font-size:32px;">♠️</div><div style="font-weight:900; color:#ff4d5a;">ТУЗ ПИК!</div><div style="font-size:13px;">${playerName}</div>`;
-                showLoser(playerIdx);
+            playTone(420, 0.08, 'triangle');
+            el.classList.add('flipping');
+
+            setTimeout(() => {
+                el.classList.remove('flipping');
+                const playerName = players[playerIdx].name;
+                el.classList.add('revealed', isLoser ? 'loser' : 'safe');
+                if (isLoser) {
+                    el.innerHTML = `<div style="font-size:34px;">♠️</div><div style="font-weight:900; color:#ff4d5a;">ТУЗ ПИК!</div><div style="font-size:13px;">${playerName}</div>`;
+                    showLoser(playerIdx);
+                } else {
+                    playTone(580, 0.08);
+                    el.innerHTML = `<div style="font-size:28px;">♥️</div><div style="color:#aaa;">Пронесло</div><div style="font-size:13px;">${playerName}</div>`;
+                }
+            }, 240);
+        }
+
+        let isRollingDice = false;
+        function rollDice() {
+            if (isRollingDice) return;
+            isRollingDice = true;
+            haptic();
+            document.getElementById('round-result').style.display = 'none';
+            const resBox = document.getElementById('dice-results');
+
+            // 1. Запускаем живую анимацию вращения кубиков на 1.2 секунды
+            resBox.innerHTML = players.map((p, idx) => `
+                <div style="padding:8px; border-bottom:1px solid #2a2a35; display:flex; justify-content:space-between; align-items:center;">
+                    <span>🎲 <b>${p.name}</b></span>
+                    <span class="dice-cube rolling" id="cube-${idx}">?</span>
+                </div>
+            `).join('');
+
+            let ticks = 0;
+            const rollInterval = setInterval(() => {
+                ticks++;
+                playTone(280 + Math.random() * 240, 0.04, 'square', 0.07);
+                players.forEach((_, idx) => {
+                    const el = document.getElementById(`cube-${idx}`);
+                    if (el) el.innerText = Math.floor(Math.random() * 6) + 1;
+                });
+
+                if (ticks >= 12) {
+                    clearInterval(rollInterval);
+                    isRollingDice = false;
+
+                    const rolls = players.map((p, idx) => ({
+                        idx,
+                        name: p.name,
+                        val: Math.floor(Math.random() * 6) + 1
+                    }));
+
+                    const minRoll = Math.min(...rolls.map(r => r.val));
+                    const lowestPlayers = rolls.filter(r => r.val === minRoll);
+
+                    let html = rolls.map(r => `
+                        <div style="padding:8px; border-bottom:1px solid #2a2a35; display:flex; justify-content:space-between; align-items:center; ${r.val === minRoll ? 'color:#ff8a8a;' : ''}">
+                            <span>🎲 <b>${r.name}</b></span>
+                            <span class="dice-cube">${r.val}</span>
+                        </div>
+                    `).join('');
+
+                    if (lowestPlayers.length > 1) {
+                        if (navigator.vibrate) navigator.vibrate([50, 40, 50]);
+                        playTone(180, 0.25, 'sawtooth', 0.12);
+                        html += `
+                            <div style="margin-top:10px; padding:10px; border-radius:10px; background:rgba(255,170,0,0.18); border:1px solid #ffaa00; color:#ffd54f; font-weight:bold; font-size:13px;">
+                                ⚔️ НИЧЬЯ (${minRoll} и ${minRoll})! Перебросьте кости!
+                            </div>
+                        `;
+                        resBox.innerHTML = html;
+                        return;
+                    }
+
+                    resBox.innerHTML = html;
+                    showLoser(lowestPlayers[0].idx);
+                }
+            }, 95);
+        }
+
+        function showLoser(loserIdx) {
+            if (navigator.vibrate) navigator.vibrate([90, 50, 140]);
+            playTone(220, 0.35, 'sawtooth', 0.16);
+
+            const loserObj = players[loserIdx];
+            currentLoser = loserObj.name;
+            document.getElementById('loser-name').innerText = currentLoser;
+
+            // Раскрываем ТОЛЬКО желание победителя (того, кто НЕ проиграл)
+            const winnersWithDesire = players
+                .filter((_, idx) => idx !== loserIdx && players[idx].desire && players[idx].desire.trim() !== '')
+                .map(p => ({ from: p.name, text: p.desire.trim() }));
+
+            if (winnersWithDesire.length > 0) {
+                const picked = winnersWithDesire[Math.floor(Math.random() * winnersWithDesire.length)];
+                currentDesire = picked.text;
+                document.getElementById('desire-suggestion').innerHTML =
+                    `<span style="color:#ff4d5a; font-weight:bold;">🔓 Раскрыто тайное желание от ${picked.from}:</span><br>${currentDesire}`;
             } else {
-                playTone(580, 0.08);
-                el.innerHTML = `<div style="font-size:28px;">♥️</div><div style="color:#aaa;">Пронесло</div><div style="font-size:13px;">${playerName}</div>`;
+                pickRandomDesire();
             }
+
+            document.getElementById('round-result').style.display = 'block';
         }
 
         // Режим В: Кости (с проверкой НИЧЬЕЙ при одинаковом минимальном числе!)
