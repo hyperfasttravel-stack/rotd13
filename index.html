@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ROTD 13 | Roulette on the Desire</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="logo.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#e50914">
+    <style>
+        :root {
+            --bg: #0b0b0e;
+            --card: rgba(20, 20, 26, 0.85);
+            --red: #e50914;
+            --red-glow: rgba(229, 9, 20, 0.65);
+            --silver: #d0d5dd;
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            margin: 0; padding: 0;
+            background: radial-gradient(circle at top, #1f080b 0%, var(--bg) 55%);
+            color: #fff;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            min-height: 100vh;
+            padding-bottom: 85px;
+        }
+        .header { text-align: center; padding: 18px 16px 10px; }
+        .header img {
+            width: 115px; height: 115px;
+            object-fit: contain;
+            border-radius: 22px;
+            box-shadow: 0 0 25px var(--red-glow);
+        }
+        .subtitle {
+            color: var(--silver);
+            font-size: 12px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-top: 6px;
+        }
+        .countdown-box {
+            margin: 12px 16px;
+            padding: 12px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, rgba(229,9,20,0.22), rgba(15,15,20,0.9));
+            border: 1.5px solid var(--red);
+            box-shadow: 0 0 18px rgba(229,9,20,0.3);
+            text-align: center;
+        }
+        .countdown-title { font-size: 11px; color: #ff8a8a; text-transform: uppercase; letter-spacing: 1px; }
+        .countdown-timer { font-size: 20px; font-weight: 800; margin-top: 4px; color: #fff; text-shadow: 0 0 10px var(--red-glow); }
+
+        .tabs { display: flex; gap: 6px; padding: 0 16px; margin-bottom: 14px; }
+        .tab-btn {
+            flex: 1; padding: 10px 6px; border-radius: 10px;
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.18);
+            color: #bbb; font-weight: bold; font-size: 13px; cursor: pointer; transition: 0.2s;
+        }
+        .tab-btn.active {
+            background: rgba(229, 9, 20, 0.25);
+            border-color: var(--red);
+            color: #fff;
+            box-shadow: 0 0 14px var(--red-glow);
+        }
+        .section { display: none; padding: 0 16px; }
+        .section.active { display: block; }
+
+        .panel {
+            background: var(--card);
+            border: 1px solid rgba(229, 9, 20, 0.45);
+            border-radius: 16px;
+            padding: 14px;
+            margin-bottom: 14px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.7);
+        }
+        .panel h3 { margin: 0 0 10px 0; font-size: 15px; color: #ff4d5a; }
+
+        .player-row { display: flex; gap: 6px; margin-bottom: 8px; }
+        input, textarea {
+            width: 100%; padding: 10px 12px; border-radius: 10px;
+            border: 1px solid #3a3a45; background: #121218; color: #fff; font-size: 14px;
+        }
+        input:focus, textarea:focus { outline: none; border-color: var(--red); }
+
+        .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+        .chip {
+            background: rgba(229, 9, 20, 0.18);
+            border: 1px solid var(--red);
+            padding: 6px 10px; border-radius: 20px; font-size: 13px;
+            display: inline-flex; align-items: center; gap: 6px;
+        }
+        .chip span { cursor: pointer; color: #ff8a8a; font-weight: bold; }
+
+        .mode-switch { display: flex; gap: 6px; margin-bottom: 12px; }
+        .mode-btn {
+            flex: 1; padding: 8px; border-radius: 8px;
+            background: #14141c; border: 1px solid #333;
+            color: #aaa; font-size: 12px; font-weight: bold; cursor: pointer;
+        }
+        .mode-btn.active { border-color: var(--red); color: #fff; background: rgba(229,9,20,0.2); }
+
+        .btn-main {
+            width: 100%; padding: 14px; border-radius: 12px;
+            border: 1.5px solid #ff4d5a;
+            background: linear-gradient(135deg, #e50914 0%, #8f0007 100%);
+            color: #fff; font-size: 16px; font-weight: 800; letter-spacing: 0.5px;
+            cursor: pointer; box-shadow: 0 0 20px var(--red-glow); margin-top: 8px;
+        }
+        .btn-main:active { transform: scale(0.97); }
+        .btn-secondary {
+            width: 100%; padding: 10px; border-radius: 10px;
+            background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.25);
+            color: #fff; font-weight: bold; font-size: 13px; cursor: pointer; margin-top: 8px;
+        }
+
+        .wheel-wrap { position: relative; width: 250px; height: 250px; margin: 10px auto; }
+        .wheel-pointer {
+            position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+            width: 0; height: 0; border-left: 12px solid transparent; border-right: 12px solid transparent;
+            border-top: 22px solid #fff; z-index: 5; filter: drop-shadow(0 0 6px var(--red));
+        }
+        canvas#wheel { width: 250px; height: 250px; border-radius: 50%; border: 3px solid var(--red); box-shadow: 0 0 22px var(--red-glow); }
+
+        .cards-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px; }
+        .play-card {
+            background: linear-gradient(145deg, #1a1a24, #0d0d12);
+            border: 1.5px solid var(--red); border-radius: 12px;
+            padding: 18px 10px; text-align: center; cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.6); transition: transform 0.2s;
+        }
+        .play-card.revealed.loser {
+            background: linear-gradient(145deg, #4a0408, #1a0203);
+            border-color: #ff4d5a; box-shadow: 0 0 20px var(--red-glow);
+        }
+        .play-card.revealed.safe { border-color: #444; opacity: 0.65; }
+
+        .result-banner {
+            display: none; margin-top: 12px; padding: 14px; border-radius: 12px;
+            background: rgba(229, 9, 20, 0.22); border: 1.5px solid #ff4d5a;
+            text-align: center; animation: popIn 0.3s ease;
+        }
+        @keyframes popIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        .rule-card {
+            background: rgba(255,255,255,0.04); border-left: 3px solid var(--red);
+            padding: 10px 12px; border-radius: 8px; margin-bottom: 8px;
+            font-size: 13.5px; line-height: 1.45;
+        }
+        .rule-num { color: #ff4d5a; font-weight: 800; margin-right: 6px; }
+
+        .debt-item {
+            background: rgba(0,0,0,0.45); border: 1px solid rgba(229,9,20,0.4);
+            border-radius: 10px; padding: 10px; margin-top: 8px; font-size: 13px;
+        }
+
+        .map-promo-bar {
+            position: fixed; bottom: 0; left: 0; width: 100%;
+            background: rgba(12, 16, 22, 0.94); backdrop-filter: blur(12px);
+            border-top: 1px solid rgba(0, 212, 255, 0.45);
+            padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; z-index: 100;
+        }
+        .map-promo-bar a {
+            background: rgba(0, 212, 255, 0.18); color: #00e5ff; border: 1px solid #00d4ff;
+            padding: 7px 12px; border-radius: 8px; text-decoration: none; font-size: 12px; font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <img src="logo.png" alt="ROTD 13">
+        <div class="subtitle">Roulette on the Desire • 13 Правил</div>
+    </div>
+
+    <div class="countdown-box">
+        <div class="countdown-title" id="cd-label">До обязательной рулетки 13-го числа:</div>
+        <div class="countdown-timer" id="cd-timer">Загрузка...</div>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('play', this)">🎰 Раунд</button>
+        <button class="tab-btn" onclick="switchTab('debts', this)">⏳ Долги (<span id="debt-cnt">0</span>)</button>
+        <button class="tab-btn" onclick="switchTab('rules', this)">📜 13 Правил</button>
+    </div>
+
+    <div id="tab-play" class="section active">
+        <div class="panel">
+            <h3>1. Участники раунда</h3>
+            <div class="player-row">
+                <input type="text" id="player-input" placeholder="Имя игрока (например, Макс)">
+                <button class="btn-secondary" style="width:auto; margin:0; padding:0 14px;" onclick="addPlayer()">+</button>
+            </div>
+            <div class="chips" id="players-list"></div>
+        </div>
+
+        <div class="panel">
+            <h3>2. Выбери жребий</h3>
+            <div class="mode-switch">
+                <button class="mode-btn active" onclick="setMode('wheel', this)">🎡 Рулетка 13</button>
+                <button class="mode-btn" onclick="setMode('cards', this)">🃏 Туз Пик</button>
+                <button class="mode-btn" onclick="setMode('dice', this)">🎲 Кости</button>
+            </div>
+
+            <div id="arena-wheel">
+                <div class="wheel-wrap">
+                    <div class="wheel-pointer"></div>
+                    <canvas id="wheel" width="250" height="250"></canvas>
+                </div>
+                <button class="btn-main" id="spin-btn" onclick="spinWheel()">🔥 КРУТИТЬ РУЛЕТКУ</button>
+            </div>
+
+            <div id="arena-cards" style="display:none;">
+                <p style="font-size:12px; color:#aaa; text-align:center; margin:0 0 8px;">Каждый игрок по очереди тянет карту. Кому выпадет <b>Туз Пик ♠️</b> — тот выполняет!</p>
+                <div class="cards-grid" id="cards-grid"></div>
+                <button class="btn-secondary" onclick="initCards()">🔄 Перетасовать колоду</button>
+            </div>
+
+            <div id="arena-dice" style="display:none; text-align:center;">
+                <div id="dice-results" style="margin:10px 0; font-size:15px;"></div>
+                <button class="btn-main" onclick="rollDice()">🎲 БРОСИТЬ КОСТИ</button>
+            </div>
+
+            <div class="result-banner" id="round-result">
+                <div style="font-size:12px; color:#ff8a8a; text-transform:uppercase;">Желание выполняет:</div>
+                <div id="loser-name" style="font-size:24px; font-weight:900; margin:4px 0; color:#fff;"></div>
+                <div id="desire-suggestion" style="font-size:13px; color:#ddd; margin:8px 0; padding:8px; background:rgba(0,0,0,0.4); border-radius:8px;"></div>
+                <button class="btn-secondary" onclick="pickRandomDesire()">🎲 Другая идея желания</button>
+                <button class="btn-main" style="margin-top:6px; font-size:14px; padding:10px;" onclick="saveToDebts()">📌 Записать в «Долги на 30 дней»</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-debts" class="section">
+        <div class="panel">
+            <h3>⏳ Активные желания (Срок — 30 дней)</h3>
+            <p style="font-size:12px; color:#aaa; margin:0 0 10px;">Правило №5: Не выполнил за месяц — желание переходит победителю.</p>
+            <div id="debts-list"></div>
+        </div>
+    </div>
+
+    <div id="tab-rules" class="section">
+        <div class="panel">
+            <h3>📜 Кодекс ROTD (13 Правил)</h3>
+            <div id="rules-container"></div>
+        </div>
+    </div>
+
+    <div class="map-promo-bar">
+        <div style="font-size:12px; color:#ccc;">Ищешь локацию для спора?</div>
+        <a href="https://hyperfasttravel-stack.github.io/fast_travel_map2.0/?src=rotd13" target="_blank">🗺 Карта Fast Travel</a>
+    </div>
+    <script>
+        const RULES_LIST = [
+            "Желание нельзя отменить. Оно выполняется. Всегда.",
+            "Желание нельзя оспорить. Даже если все против.",
+            "Желаний может быть много. У каждого игрока.",
+            "Игра не отменяется, даже если кто-то против. Против — значит, выбыл.",
+            "Срок желания — месяц. Не выполнил — желание переходит победителю.",
+            "Спорные моменты решают игроки. По согласию.",
+            "Раз в месяц, 13 числа — РУЛЕТКА. Один игрок. Одно несгораемое желание. Разыгрывается через «Камень, ножницы, бумага».",
+            "Желание не должно вредить жизни, здоровью или социальному статусу.",
+            "Нельзя говорить про игру во время выполнения. Придумай причину.",
+            "Нарушил правила — выбыл навсегда. Все желания обнуляются.",
+            "Выполнять с полной отдачей. Судья — тот, кто загадал. Скажет «плохо» — переделывай, пока не будет «хорошо».",
+            "Судья не показывает, как надо. Он только оценивает. Если игрок выполнил, а судья говорит «плохо» без веских причин — спорный момент выносится на голосование зрителей.",
+            "Игра — это тайна. Мы не говорим, что это игра. Мы просто делаем."
+        ];
+
+        const DESIRE_IDEAS = [
+            "Сделать 50 приседаний в общественном месте с абсолютно серьёзным лицом (по Правилу №9 — не говорить про игру!).",
+            "Подойти к прохожему и с умным видом спросить, какой сейчас год, поблагодарить и уйти.",
+            "Съесть лимон без сахара, не поморщившись (если судья скажет «плохо» — переделывать!).",
+            "Спеть припев любой известной песни на улице так, будто выступаешь на стадионе.",
+            "Простоять в планке 2 минуты на выбранной локации с карты Fast Travel.",
+            "Заказать в кофейне самый странный напиток по совету бариста и выпить до дна.",
+            "Пройти 100 метров гусиным шагом в парке, отвечая прохожим, что это новая олимпийская разминка.",
+            "Окунуться в холодную купель или водоём (если позволяет погода и безопасность по Правилу №8).",
+            "Сделать комплимент 5 незнакомым людям подряд и пожелать им отличного дня.",
+            "Весь следующий час разговаривать исключительно шёпотом или с театральным акцентом."
+        ];
+
+        let players = JSON.parse(localStorage.getItem('rotd_players') || '["Игрок 1", "Игрок 2"]');
+        let debts = JSON.parse(localStorage.getItem('rotd_debts') || '[]');
+        let currentLoser = '';
+        let currentDesire = '';
+        let wheelAngle = 0;
+        let isSpinning = false;
+
+        function haptic() {
+            if (navigator.vibrate) navigator.vibrate(25);
+        }
+
+        // 1. Таймер до следующего 13-го числа (время Самара / локальное)
+        function updateCountdown() {
+            const now = new Date();
+            const lbl = document.getElementById('cd-label');
+            const tmr = document.getElementById('cd-timer');
+
+            if (now.getDate() === 13) {
+                lbl.innerText = "🔥 СЕГОДНЯ 13-Е ЧИСЛО!";
+                tmr.innerText = "ДЕНЬ ОБЯЗАТЕЛЬНОЙ РУЛЕТКИ";
+                return;
+            }
+
+            let target = new Date(now.getFullYear(), now.getMonth(), 13, 0, 0, 0);
+            if (now.getDate() > 13) {
+                target = new Date(now.getFullYear(), now.getMonth() + 1, 13, 0, 0, 0);
+            }
+            const diff = target - now;
+            const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
+            const m = Math.floor((diff / 1000 / 60) % 60);
+            const s = Math.floor((diff / 1000) % 60);
+            lbl.innerText = "До обязательной рулетки 13-го числа:";
+            tmr.innerText = `${d} дн. ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+        }
+        setInterval(updateCountdown, 1000);
+        updateCountdown();
+
+        // 2. Переключение вкладок
+        function switchTab(tabName, btn) {
+            haptic();
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById('tab-' + tabName).classList.add('active');
+            if (tabName === 'debts') renderDebts();
+        }
+
+        // 3. Управление игроками
+        function savePlayers() {
+            localStorage.setItem('rotd_players', JSON.stringify(players));
+            renderPlayers();
+            drawWheel();
+            initCards();
+        }
+
+        function addPlayer() {
+            const inp = document.getElementById('player-input');
+            const name = inp.value.trim();
+            if (!name) return;
+            if (players.length >= 8) { alert('Максимум 8 игроков'); return; }
+            players.push(name);
+            inp.value = '';
+            haptic();
+            savePlayers();
+        }
+
+        function removePlayer(idx) {
+            if (players.length <= 2) { alert('Для игры нужно минимум 2 игрока'); return; }
+            players.splice(idx, 1);
+            haptic();
+            savePlayers();
+        }
+
+        function renderPlayers() {
+            const box = document.getElementById('players-list');
+            box.innerHTML = players.map((p, i) => `
+                <div class="chip">${p} <span onclick="removePlayer(${i})">×</span></div>
+            `).join('');
+        }
+
+        // 4. Режимы жребия
+        function setMode(mode, btn) {
+            haptic();
+            document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById('arena-wheel').style.display = mode === 'wheel' ? 'block' : 'none';
+            document.getElementById('arena-cards').style.display = mode === 'cards' ? 'block' : 'none';
+            document.getElementById('arena-dice').style.display = mode === 'dice' ? 'block' : 'none';
+            document.getElementById('round-result').style.display = 'none';
+            if (mode === 'cards') initCards();
+        }
+
+        // Режим А: Колесо рулетки
+        function drawWheel() {
+            const canvas = document.getElementById('wheel');
+            const ctx = canvas.getContext('2d');
+            const cx = 125, cy = 125, r = 120;
+            const n = players.length;
+            const arc = (2 * Math.PI) / n;
+            ctx.clearRect(0, 0, 250, 250);
+
+            for (let i = 0; i < n; i++) {
+                const angle = wheelAngle + i * arc;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.arc(cx, cy, r, angle, angle + arc);
+                ctx.fillStyle = i % 2 === 0 ? '#181820' : '#8f0007';
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#e50914';
+                ctx.stroke();
+
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(angle + arc / 2);
+                ctx.textAlign = 'right';
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 14px Arial';
+                ctx.fillText(players[i].slice(0, 12), r - 14, 5);
+                ctx.restore();
+            }
+            ctx.beginPath();
+            ctx.arc(cx, cy, 18, 0, 2 * Math.PI);
+            ctx.fillStyle = '#0b0b0e';
+            ctx.fill();
+            ctx.strokeStyle = '#fff';
+            ctx.stroke();
+        }
+
+        function spinWheel() {
+            if (isSpinning) return;
+            isSpinning = true;
+            document.getElementById('round-result').style.display = 'none';
+            haptic();
+
+            const extraSpins = (5 + Math.random() * 5) * 2 * Math.PI;
+            const startAngle = wheelAngle;
+            const targetAngle = startAngle + extraSpins;
+            const duration = 3600;
+            const startTime = performance.now();
+
+            function animate(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const ease = 1 - Math.pow(1 - progress, 4);
+                wheelAngle = startAngle + (targetAngle - startAngle) * ease;
+                drawWheel();
+
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    isSpinning = false;
+                    const n = players.length;
+                    const arc = (2 * Math.PI) / n;
+                    const pointerAngle = (1.5 * Math.PI - (wheelAngle % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+                    const winnerIdx = Math.floor(pointerAngle / arc) % n;
+                    showLoser(players[winnerIdx]);
+                }
+            }
+            requestAnimationFrame(animate);
+        }
+
+        // Режим Б: Туз Пик
+        function initCards() {
+            const grid = document.getElementById('cards-grid');
+            const loserIdx = Math.floor(Math.random() * players.length);
+            grid.innerHTML = players.map((p, idx) => `
+                <div class="play-card" onclick="revealCard(this, '${p.replace(/'/g, "\\'")}', ${idx === loserIdx})">
+                    <div style="font-size:28px; margin-bottom:4px;">🂠</div>
+                    <div style="font-weight:bold; font-size:14px;">${p}</div>
+                    <div style="font-size:11px; color:#888; margin-top:2px;">Нажми, чтобы открыть</div>
+                </div>
+            `).join('');
+        }
+
+        function revealCard(el, playerName, isLoser) {
+            if (el.classList.contains('revealed')) return;
+            haptic();
+            el.classList.add('revealed', isLoser ? 'loser' : 'safe');
+            if (isLoser) {
+                el.innerHTML = `<div style="font-size:32px;">♠️</div><div style="font-weight:900; color:#ff4d5a;">ТУЗ ПИК!</div><div style="font-size:13px;">${playerName}</div>`;
+                showLoser(playerName);
+            } else {
+                el.innerHTML = `<div style="font-size:28px;">♥️</div><div style="color:#aaa;">Пронесло</div><div style="font-size:13px;">${playerName}</div>`;
+            }
+        }
+
+        // Режим В: Кости
+        function rollDice() {
+            haptic();
+            const resBox = document.getElementById('dice-results');
+            let minRoll = 999;
+            let loser = players[0];
+            let html = '';
+
+            players.forEach(p => {
+                const roll = Math.floor(Math.random() * 6) + 1;
+                if (roll < minRoll) {
+                    minRoll = roll;
+                    loser = p;
+                }
+                html += `<div style="padding:6px; border-bottom:1px solid #2a2a35;">🎲 <b>${p}</b>: выбросил <span style="color:#ff4d5a; font-weight:900; font-size:18px;">${roll}</span></div>`;
+            });
+            resBox.innerHTML = html;
+            showLoser(loser);
+        }
+
+        // Показ проигравшего и идеи желания
+        function showLoser(name) {
+            if (navigator.vibrate) navigator.vibrate([80, 50, 120]);
+            currentLoser = name;
+            document.getElementById('loser-name').innerText = name;
+            pickRandomDesire();
+            document.getElementById('round-result').style.display = 'block';
+        }
+
+        function pickRandomDesire() {
+            currentDesire = DESIRE_IDEAS[Math.floor(Math.random() * DESIRE_IDEAS.length)];
+            document.getElementById('desire-suggestion').innerText = "💡 Идея: " + currentDesire;
+        }
+
+        // 5. Трекер долгов (Правило №5 — 30 дней)
+        function saveToDebts() {
+            const custom = prompt(`Желание для игрока «${currentLoser}» (срок 30 дней):`, currentDesire);
+            if (!custom || !custom.trim()) return;
+            debts.unshift({
+                id: Date.now(),
+                player: currentLoser,
+                text: custom.trim(),
+                expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000
+            });
+            localStorage.setItem('rotd_debts', JSON.stringify(debts));
+            updateDebtBadge();
+            alert('Записано в «Долги на 30 дней»!');
+        }
+
+        function updateDebtBadge() {
+            document.getElementById('debt-cnt').innerText = debts.length;
+        }
+
+        function renderDebts() {
+            const list = document.getElementById('debts-list');
+            if (debts.length === 0) {
+                list.innerHTML = '<div style="color:#777; text-align:center; padding:15px;">Активных желаний пока нет.</div>';
+                return;
+            }
+            list.innerHTML = debts.map(d => {
+                const daysLeft = Math.max(0, Math.ceil((d.expiresAt - Date.now()) / (1000 * 60 * 60 * 24)));
+                return `
+                    <div class="debt-item">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <b style="color:#ff4d5a; font-size:15px;">🎯 ${d.player}</b>
+                            <span style="font-size:11px; color:#ffd54f;">Осталось: ${daysLeft} дн.</span>
+                        </div>
+                        <div style="margin:6px 0; color:#e6e6e6;">${d.text}</div>
+                        <button class="btn-secondary" style="padding:6px; font-size:12px;" onclick="completeDebt(${d.id})">✅ Выполнено (Судья одобрил)</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function completeDebt(id) {
+            if (!confirm('Судья подтвердил выполнение с полной отдачей (Правило №11)?')) return;
+            debts = debts.filter(d => d.id !== id);
+            localStorage.setItem('rotd_debts', JSON.stringify(debts));
+            updateDebtBadge();
+            renderDebts();
+        }
+
+        // Отрисовка 13 правил
+        document.getElementById('rules-container').innerHTML = RULES_LIST.map((r, i) => `
+            <div class="rule-card"><span class="rule-num">${i + 1}.</span>${r}</div>
+        `).join('');
+
+        renderPlayers();
+        drawWheel();
+        updateDebtBadge();
+    </script>
+</body>
+</html>
