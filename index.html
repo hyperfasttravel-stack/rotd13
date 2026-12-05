@@ -12,16 +12,13 @@
     <style>
         :root {
             --bg: #0b0b0e;
-            --card: rgba(20, 20, 26, 0.85);
+            --card: rgba(20, 20, 26, 0.88);
             --red: #e50914;
-            --red-glow: rgba(229, 9, 20, 0.65);
+            --red-glow: rgba(229, 9, 20, 0.75);
             --silver: #d0d5dd;
         }
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-        html {
-            background-color: #0b0b0e !important;
-            height: 100%;
-        }
+        html { background-color: #0b0b0e !important; height: 100%; }
         body {
             margin: 0;
             padding: env(safe-area-inset-top, 0px) 0 85px 0;
@@ -30,15 +27,6 @@
             color: #fff;
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
             min-height: 100vh;
-        }
-        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-        body {
-            margin: 0; padding: 0;
-            background: radial-gradient(circle at top, #1f080b 0%, var(--bg) 55%);
-            color: #fff;
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
-            min-height: 100vh;
-            padding-bottom: 85px;
         }
         .header { text-align: center; padding: 18px 16px 10px; }
         .header img {
@@ -92,21 +80,11 @@
         }
         .panel h3 { margin: 0 0 10px 0; font-size: 15px; color: #ff4d5a; }
 
-        .player-row { display: flex; gap: 6px; margin-bottom: 8px; }
         input, textarea {
-            width: 100%; padding: 10px 12px; border-radius: 10px;
+            width: 100%; padding: 11px 12px; border-radius: 10px;
             border: 1px solid #3a3a45; background: #121218; color: #fff; font-size: 14px;
         }
         input:focus, textarea:focus { outline: none; border-color: var(--red); }
-
-        .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-        .chip {
-            background: rgba(229, 9, 20, 0.18);
-            border: 1px solid var(--red);
-            padding: 6px 10px; border-radius: 20px; font-size: 13px;
-            display: inline-flex; align-items: center; gap: 6px;
-        }
-        .chip span { cursor: pointer; color: #ff8a8a; font-weight: bold; }
 
         .mode-switch { display: flex; gap: 6px; margin-bottom: 12px; }
         .mode-btn {
@@ -138,7 +116,7 @@
         }
         canvas#wheel { width: 250px; height: 250px; border-radius: 50%; border: 3px solid var(--red); box-shadow: 0 0 22px var(--red-glow); }
 
-               .cards-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px; perspective: 800px; }
+        .cards-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px; perspective: 800px; }
         .play-card {
             background: linear-gradient(145deg, #1a1a24, #0d0d12);
             border: 1.5px solid var(--red); border-radius: 12px;
@@ -147,9 +125,7 @@
             transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.3s, box-shadow 0.3s;
             transform-style: preserve-3d;
         }
-        .play-card.flipping {
-            transform: rotateY(180deg) scale(1.05);
-        }
+        .play-card.flipping { transform: rotateY(180deg) scale(1.06); }
         .play-card.revealed.loser {
             background: linear-gradient(145deg, #4a0408, #1a0203);
             border-color: #ff4d5a; box-shadow: 0 0 24px var(--red-glow);
@@ -161,29 +137,82 @@
             25% { transform: translateX(-6px) rotate(-2deg); }
             75% { transform: translateX(6px) rotate(2deg); }
         }
+
         .dice-cube {
             display: inline-flex; align-items: center; justify-content: center;
-            width: 38px; height: 38px; border-radius: 9px;
+            width: 40px; height: 40px; border-radius: 10px;
             background: linear-gradient(145deg, #252530, #121218);
             border: 1.5px solid var(--red);
             color: #ff4d5a; font-weight: 900; font-size: 20px;
             box-shadow: 0 0 12px rgba(229,9,20,0.45);
         }
         .dice-cube.rolling {
-            animation: diceTumble 0.18s infinite linear;
-            color: #fff; border-color: #fff;
+            animation: diceTumble 0.16s infinite linear;
+            color: #fff; border-color: #fff; box-shadow: 0 0 16px #fff;
         }
         @keyframes diceTumble {
-            0% { transform: rotate(0deg) scale(1.08); }
-            50% { transform: rotate(180deg) scale(0.95); }
-            100% { transform: rotate(360deg) scale(1.08); }
+            0% { transform: rotate(0deg) scale(1.1); }
+            50% { transform: rotate(180deg) scale(0.92); }
+            100% { transform: rotate(360deg) scale(1.1); }
         }
-        .result-banner {
-            display: none; margin-top: 12px; padding: 14px; border-radius: 12px;
-            background: rgba(229, 9, 20, 0.22); border: 1.5px solid #ff4d5a;
-            text-align: center; animation: popIn 0.3s ease;
+
+        /* === КИНЕМАТОГРАФИЧНЫЙ ФИНАЛЬНЫЙ ЭКРАН ПО ЦЕНТРУ === */
+        #show-overlay {
+            display: none;
+            position: fixed; inset: 0;
+            background: rgba(5, 5, 8, 0.94);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            z-index: 9999;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+            text-align: center;
         }
-        @keyframes popIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .neon-verdict {
+            font-size: 36px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #fff;
+            text-shadow: 0 0 12px #ff1e2d, 0 0 28px #e50914, 0 0 50px #e50914;
+            opacity: 0;
+            transform: scale(0.85);
+            transition: opacity 0.65s ease, transform 0.65s ease;
+        }
+        .neon-verdict.visible {
+            opacity: 1;
+            transform: scale(1);
+        }
+        .neon-desire-stage {
+            display: none;
+            width: 100%;
+            max-width: 380px;
+            opacity: 0;
+            transform: translateY(14px);
+            transition: opacity 0.7s ease, transform 0.7s ease;
+        }
+        .neon-desire-stage.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .neon-desire-card {
+            background: rgba(229, 9, 20, 0.14);
+            border: 1.5px solid #ff4d5a;
+            border-radius: 18px;
+            padding: 20px 16px;
+            box-shadow: 0 0 30px rgba(229, 9, 20, 0.45), inset 0 0 18px rgba(229, 9, 20, 0.2);
+            margin-bottom: 14px;
+        }
+        .neon-desire-text {
+            font-size: 20px;
+            font-weight: 800;
+            line-height: 1.4;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(255, 77, 90, 0.6);
+            margin-top: 8px;
+        }
 
         .rule-card {
             background: rgba(255,255,255,0.04); border-left: 3px solid var(--red);
@@ -230,13 +259,12 @@
     <div id="tab-play" class="section active">
         <div class="panel">
             <h3>1. Участники и тайные желания</h3>
-            <p style="font-size:11.5px; color:#aaa; margin:-4px 0 8px;">Впиши имя и тайное желание → нажми <b>«+»</b> → передай телефон следующему.</p>
-            <div class="player-row" style="flex-direction:column; gap:6px;">
+            <p style="font-size:11.5px; color:#aaa; margin:-4px 0 8px;">Впиши имя и желание (при вводе видно) → нажми <b>«+»</b> (желание скроется) → передай телефон следующему.</p>
+            <div style="display:flex; flex-direction:column; gap:6px;">
                 <input type="text" id="player-input" placeholder="Имя игрока (например, Макс)">
                 <div style="display:flex; gap:6px; align-items:center;">
-                    <input type="password" id="player-desire-input" placeholder="Тайное желание (скроется после нажатия +)">
-                    <button type="button" onclick="toggleSecretInput()" style="background:#1c1c24; border:1px solid #444; color:#ccc; border-radius:10px; padding:10px 12px; cursor:pointer; font-size:15px;" title="Показать/скрыть при вводе">👁</button>
-                    <button class="btn-main" style="width:auto; margin:0; padding:10px 16px; font-size:18px;" onclick="addPlayer()">+</button>
+                    <input type="text" id="player-desire-input" placeholder="Желание (необязательно — иначе из банка)">
+                    <button class="btn-main" style="width:auto; margin:0; padding:10px 18px; font-size:18px;" onclick="addPlayer()">+</button>
                 </div>
             </div>
             <div id="players-list" style="margin-top:10px; display:flex; flex-direction:column; gap:6px;"></div>
@@ -268,14 +296,6 @@
                 <div id="dice-results" style="margin:10px 0; font-size:15px;"></div>
                 <button class="btn-main" onclick="rollDice()">🎲 БРОСИТЬ КОСТИ</button>
             </div>
-
-            <div class="result-banner" id="round-result">
-                <div style="font-size:12px; color:#ff8a8a; text-transform:uppercase;">Желание выполняет:</div>
-                <div id="loser-name" style="font-size:24px; font-weight:900; margin:4px 0; color:#fff;"></div>
-                <div id="desire-suggestion" style="font-size:13px; color:#ddd; margin:8px 0; padding:8px; background:rgba(0,0,0,0.4); border-radius:8px;"></div>
-                <button class="btn-secondary" onclick="pickRandomDesire()">🎲 Другая идея желания</button>
-                <button class="btn-main" style="margin-top:6px; font-size:14px; padding:10px;" onclick="saveToDebts()">📌 Записать в «Долги на 30 дней»</button>
-            </div>
         </div>
     </div>
 
@@ -294,9 +314,24 @@
         </div>
     </div>
 
+    <!-- КИНЕМАТОГРАФИЧНЫЙ ФИНАЛЬНЫЙ ЭКРАН ПО ЦЕНТРУ -->
+    <div id="show-overlay">
+        <div id="verdict-stage" class="neon-verdict"></div>
+
+        <div id="desire-stage" class="neon-desire-stage">
+            <div class="neon-desire-card">
+                <div id="desire-source-label" style="font-size:12px; color:#ff8a8a; text-transform:uppercase; letter-spacing:1px;"></div>
+                <div id="desire-final-text" class="neon-desire-text"></div>
+            </div>
+            <button class="btn-secondary" id="reroll-bank-btn" style="display:none;" onclick="pickRandomDesireOverlay()">🎲 Другая идея из банка (25 шт.)</button>
+            <button class="btn-main" onclick="saveToDebts()">📌 Записать в «Долги на 30 дней»</button>
+            <button class="btn-secondary" onclick="closeShowOverlay()">✖ Закрыть экран</button>
+        </div>
+    </div>
+
     <div class="map-promo-bar">
         <div style="font-size:12px; color:#ccc;">Ищешь локацию для спора?</div>
-        <a href="https://hyperfasttravel-stack.github.io/fast_travel_map2.0/?src=rotd13" target="_blank">🗺 Карта Fast Travel</a>
+        <a href="https://github.io" target="_blank">🗺 Карта Fast Travel</a>
     </div>
     <script>
         const RULES_LIST = [
@@ -315,7 +350,6 @@
             "Игра — это тайна. Мы не говорим, что это игра. Мы просто делаем."
         ];
 
-        // 25 запасных идей желаний (если игрок не придумал своё)
         const DESIRE_IDEAS = [
             "Сделать 50 приседаний в людном месте с абсолютно серьёзным лицом (по Правилу №9 — не говорить про игру!).",
             "Подойти к прохожему и с умным видом спросить, какой сейчас год, поблагодарить и уйти.",
@@ -344,8 +378,7 @@
             "Угостить кофе или водой первого встречного человека на локации."
         ];
 
-        // Игроки теперь хранятся как объекты: { name: "...", desire: "..." }
-        let rawPlayers = JSON.parse(localStorage.getItem('rotd_players_v2') || 'null');
+        let rawPlayers = JSON.parse(localStorage.getItem('rotd_players_v3') || 'null');
         let players = rawPlayers || [
             { name: "Игрок 1", desire: "" },
             { name: "Игрок 2", desire: "" }
@@ -355,12 +388,28 @@
         let currentDesire = '';
         let wheelAngle = 0;
         let isSpinning = false;
+        let isRollingDice = false;
 
-        // Звуковые эффекты (синтезатор Web Audio — работает без внешних файлов)
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        function playTone(freq, duration = 0.08, type = 'sine', vol = 0.15) {
+        // Звуковой движок с авто-разблокировкой на iPhone при первом касании
+        let audioCtx = null;
+        function unlockAudio() {
             try {
-                if (audioCtx.state === 'suspended') audioCtx.resume();
+                if (!audioCtx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (AC) audioCtx = new AC();
+                }
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+            } catch (e) {}
+        }
+        document.addEventListener('touchstart', unlockAudio, { passive: true });
+        document.addEventListener('click', unlockAudio, { passive: true });
+
+        function playTone(freq, duration = 0.08, type = 'sine', vol = 0.22) {
+            try {
+                unlockAudio();
+                if (!audioCtx) return;
                 const osc = audioCtx.createOscillator();
                 const gain = audioCtx.createGain();
                 osc.type = type;
@@ -416,17 +465,12 @@
             if (tabName === 'debts') renderDebts();
         }
 
-        // 3. Управление игроками и их желаниями
+        // 3. Управление игроками и скрытыми желаниями
         function savePlayers() {
-            localStorage.setItem('rotd_players_v2', JSON.stringify(players));
+            localStorage.setItem('rotd_players_v3', JSON.stringify(players));
             renderPlayers();
             drawWheel();
             initCards();
-        }
-
-        function toggleSecretInput() {
-            const inp = document.getElementById('player-desire-input');
-            inp.type = inp.type === 'password' ? 'text' : 'password';
         }
 
         function addPlayer() {
@@ -439,7 +483,6 @@
             players.push({ name, desire });
             nameInp.value = '';
             desInp.value = '';
-            desInp.type = 'password'; // Снова прячем под точки для следующего игрока
             haptic();
             playTone(640, 0.07);
             savePlayers();
@@ -447,32 +490,8 @@
 
         function editPlayerDesire(idx) {
             const p = players[idx];
-            if (!confirm(`Передать телефон игроку «${p.name}», чтобы он тайно вписал своё желание?`)) return;
-            const next = prompt(`Тайное желание игрока «${p.name}» (никто не увидит до финала раунда):`, '');
-            if (next === null) return;
-            players[idx].desire = next.trim();
-            savePlayers();
-        }
-
-        function renderPlayers() {
-            const box = document.getElementById('players-list');
-            box.innerHTML = players.map((p, i) => `
-                <div style="background:rgba(229,9,20,0.12); border:1px solid rgba(229,9,20,0.55); border-radius:10px; padding:8px 10px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                    <div style="flex:1; min-width:0;">
-                        <div style="font-weight:bold; font-size:14px; color:#fff;">${p.name}</div>
-                        <div style="font-size:11.5px; color:${p.desire ? '#ff8a8a' : '#888'};">
-                            ${p.desire ? '🔒 Желание засекречено' : '🎲 Желание не вписано (возьмём из банка)'}
-                        </div>
-                    </div>
-                    <button onclick="editPlayerDesire(${i})" style="background:rgba(255,255,255,0.1); border:1px solid #666; color:#fff; border-radius:6px; padding:5px 8px; font-size:11px; cursor:pointer;">🔒 Загадать</button>
-                    <span onclick="removePlayer(${i})" style="color:#ff4d5a; font-weight:bold; font-size:18px; cursor:pointer; padding:0 4px;">×</span>
-                </div>
-            `).join('');
-        }
-
-        function editPlayerDesire(idx) {
-            const p = players[idx];
-            const next = prompt(`Желание, которое загадывает «${p.name}» (оставь пустым для случайной идеи):`, p.desire || '');
+            if (!confirm(`Передать телефон игроку «${p.name}», чтобы он тайно вписал желание?`)) return;
+            const next = prompt(`Тайное желание от «${p.name}» (никто не увидит до финала раунда):`, '');
             if (next === null) return;
             players[idx].desire = next.trim();
             savePlayers();
@@ -491,11 +510,11 @@
                 <div style="background:rgba(229,9,20,0.12); border:1px solid rgba(229,9,20,0.55); border-radius:10px; padding:8px 10px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
                     <div style="flex:1; min-width:0;">
                         <div style="font-weight:bold; font-size:14px; color:#fff;">${p.name}</div>
-                        <div style="font-size:11.5px; color:${p.desire ? '#ff8a8a' : '#888'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                            ${p.desire ? '🎯 ' + p.desire : '🎲 Желание не вписано (возьмём из банка)'}
+                        <div style="font-size:11.5px; color:${p.desire ? '#ff8a8a' : '#888'};">
+                            ${p.desire ? '🔒 Желание засекречено' : '🎲 Желание не вписано (из банка)'}
                         </div>
                     </div>
-                    <button onclick="editPlayerDesire(${i})" style="background:rgba(255,255,255,0.1); border:1px solid #666; color:#fff; border-radius:6px; padding:5px 8px; font-size:11px; cursor:pointer;">✏️ Желание</button>
+                    <button onclick="editPlayerDesire(${i})" style="background:rgba(255,255,255,0.1); border:1px solid #666; color:#fff; border-radius:6px; padding:5px 8px; font-size:11px; cursor:pointer;">🔒 Загадать</button>
                     <span onclick="removePlayer(${i})" style="color:#ff4d5a; font-weight:bold; font-size:18px; cursor:pointer; padding:0 4px;">×</span>
                 </div>
             `).join('');
@@ -510,7 +529,6 @@
             document.getElementById('arena-wheel').style.display = mode === 'wheel' ? 'block' : 'none';
             document.getElementById('arena-cards').style.display = mode === 'cards' ? 'block' : 'none';
             document.getElementById('arena-dice').style.display = mode === 'dice' ? 'block' : 'none';
-            document.getElementById('round-result').style.display = 'none';
             if (mode === 'cards') initCards();
         }
 
@@ -554,7 +572,6 @@
         function spinWheel() {
             if (isSpinning) return;
             isSpinning = true;
-            document.getElementById('round-result').style.display = 'none';
             haptic();
 
             const extraSpins = (5 + Math.random() * 5) * 2 * Math.PI;
@@ -576,7 +593,7 @@
                 const curSector = Math.floor((wheelAngle % (2 * Math.PI)) / arc);
                 if (curSector !== lastSector) {
                     lastSector = curSector;
-                    playTone(750, 0.03, 'triangle', 0.08);
+                    playTone(760, 0.035, 'triangle', 0.14);
                 }
 
                 if (progress < 1) {
@@ -585,13 +602,13 @@
                     isSpinning = false;
                     const pointerAngle = (1.5 * Math.PI - (wheelAngle % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
                     const winnerIdx = Math.floor(pointerAngle / arc) % n;
-                    showLoser(winnerIdx);
+                    setTimeout(() => showLoser(winnerIdx), 450);
                 }
             }
             requestAnimationFrame(animate);
         }
 
-        // Режим Б: Туз Пик
+        // Режим Б: Туз Пик (3D-переворот)
         function initCards() {
             const grid = document.getElementById('cards-grid');
             const loserIdx = Math.floor(Math.random() * players.length);
@@ -607,7 +624,7 @@
         function revealCard(el, playerIdx, isLoser) {
             if (el.classList.contains('revealed') || el.classList.contains('flipping')) return;
             haptic();
-            playTone(420, 0.08, 'triangle');
+            playTone(440, 0.08, 'triangle', 0.18);
             el.classList.add('flipping');
 
             setTimeout(() => {
@@ -616,23 +633,21 @@
                 el.classList.add('revealed', isLoser ? 'loser' : 'safe');
                 if (isLoser) {
                     el.innerHTML = `<div style="font-size:34px;">♠️</div><div style="font-weight:900; color:#ff4d5a;">ТУЗ ПИК!</div><div style="font-size:13px;">${playerName}</div>`;
-                    showLoser(playerIdx);
+                    setTimeout(() => showLoser(playerIdx), 650);
                 } else {
-                    playTone(580, 0.08);
+                    playTone(620, 0.09, 'sine', 0.16);
                     el.innerHTML = `<div style="font-size:28px;">♥️</div><div style="color:#aaa;">Пронесло</div><div style="font-size:13px;">${playerName}</div>`;
                 }
             }, 240);
         }
 
-        let isRollingDice = false;
+        // Режим В: Кости с живой анимацией броска и проверкой НИЧЬЕЙ
         function rollDice() {
             if (isRollingDice) return;
             isRollingDice = true;
             haptic();
-            document.getElementById('round-result').style.display = 'none';
             const resBox = document.getElementById('dice-results');
 
-            // 1. Запускаем живую анимацию вращения кубиков на 1.2 секунды
             resBox.innerHTML = players.map((p, idx) => `
                 <div style="padding:8px; border-bottom:1px solid #2a2a35; display:flex; justify-content:space-between; align-items:center;">
                     <span>🎲 <b>${p.name}</b></span>
@@ -643,13 +658,13 @@
             let ticks = 0;
             const rollInterval = setInterval(() => {
                 ticks++;
-                playTone(280 + Math.random() * 240, 0.04, 'square', 0.07);
+                playTone(260 + Math.random() * 280, 0.045, 'square', 0.12);
                 players.forEach((_, idx) => {
                     const el = document.getElementById(`cube-${idx}`);
                     if (el) el.innerText = Math.floor(Math.random() * 6) + 1;
                 });
 
-                if (ticks >= 12) {
+                if (ticks >= 13) {
                     clearInterval(rollInterval);
                     isRollingDice = false;
 
@@ -671,7 +686,7 @@
 
                     if (lowestPlayers.length > 1) {
                         if (navigator.vibrate) navigator.vibrate([50, 40, 50]);
-                        playTone(180, 0.25, 'sawtooth', 0.12);
+                        playTone(180, 0.25, 'sawtooth', 0.18);
                         html += `
                             <div style="margin-top:10px; padding:10px; border-radius:10px; background:rgba(255,170,0,0.18); border:1px solid #ffaa00; color:#ffd54f; font-weight:bold; font-size:13px;">
                                 ⚔️ НИЧЬЯ (${minRoll} и ${minRoll})! Перебросьте кости!
@@ -682,107 +697,78 @@
                     }
 
                     resBox.innerHTML = html;
-                    showLoser(lowestPlayers[0].idx);
+                    setTimeout(() => showLoser(lowestPlayers[0].idx), 750);
                 }
             }, 95);
         }
 
+        // 5. КИНЕМАТОГРАФИЧНЫЙ ПОКАЗ ПО ЦЕНТРУ ЭКРАНА
         function showLoser(loserIdx) {
-            if (navigator.vibrate) navigator.vibrate([90, 50, 140]);
-            playTone(220, 0.35, 'sawtooth', 0.16);
+            if (navigator.vibrate) navigator.vibrate([100, 60, 160]);
+            playTone(190, 0.45, 'sawtooth', 0.24);
 
             const loserObj = players[loserIdx];
             currentLoser = loserObj.name;
-            document.getElementById('loser-name').innerText = currentLoser;
 
             // Раскрываем ТОЛЬКО желание победителя (того, кто НЕ проиграл)
             const winnersWithDesire = players
                 .filter((_, idx) => idx !== loserIdx && players[idx].desire && players[idx].desire.trim() !== '')
                 .map(p => ({ from: p.name, text: p.desire.trim() }));
 
-            if (winnersWithDesire.length > 0) {
-                const picked = winnersWithDesire[Math.floor(Math.random() * winnersWithDesire.length)];
-                currentDesire = picked.text;
-                document.getElementById('desire-suggestion').innerHTML =
-                    `<span style="color:#ff4d5a; font-weight:bold;">🔓 Раскрыто тайное желание от ${picked.from}:</span><br>${currentDesire}`;
-            } else {
-                pickRandomDesire();
-            }
+            const overlay = document.getElementById('show-overlay');
+            const verdictEl = document.getElementById('verdict-stage');
+            const desireStageEl = document.getElementById('desire-stage');
+            const rerollBtn = document.getElementById('reroll-bank-btn');
 
-            document.getElementById('round-result').style.display = 'block';
+            desireStageEl.style.display = 'none';
+            desireStageEl.classList.remove('visible');
+            verdictEl.style.display = 'block';
+            verdictEl.classList.remove('visible');
+            verdictEl.innerText = `${currentLoser}\nПРОИГРАЛ!`;
+
+            overlay.style.display = 'flex';
+
+            // 1. Плавное появление неоновой надписи «ИМЯ ПРОИГРАЛ!»
+            setTimeout(() => {
+                verdictEl.classList.add('visible');
+            }, 60);
+
+            // 2. Через 2.2 секунды плавное исчезновение вердикта и раскрытие желания победителя
+            setTimeout(() => {
+                verdictEl.classList.remove('visible');
+
+                setTimeout(() => {
+                    verdictEl.style.display = 'none';
+
+                    if (winnersWithDesire.length > 0) {
+                        const picked = winnersWithDesire[Math.floor(Math.random() * winnersWithDesire.length)];
+                        currentDesire = picked.text;
+                        document.getElementById('desire-source-label').innerText = `🔓 Тайное желание от ${picked.from}:`;
+                        document.getElementById('desire-final-text').innerText = currentDesire;
+                        rerollBtn.style.display = 'none';
+                    } else {
+                        pickRandomDesireOverlay();
+                        rerollBtn.style.display = 'block';
+                    }
+
+                    playTone(540, 0.25, 'triangle', 0.2);
+                    desireStageEl.style.display = 'block';
+                    setTimeout(() => desireStageEl.classList.add('visible'), 50);
+                }, 650);
+            }, 2200);
         }
 
-        // Режим В: Кости (с проверкой НИЧЬЕЙ при одинаковом минимальном числе!)
-        function rollDice() {
-            haptic();
-            playTone(320, 0.12, 'square', 0.12);
-            document.getElementById('round-result').style.display = 'none';
-            const resBox = document.getElementById('dice-results');
-
-            const rolls = players.map((p, idx) => ({
-                idx,
-                name: p.name,
-                val: Math.floor(Math.random() * 6) + 1
-            }));
-
-            const minRoll = Math.min(...rolls.map(r => r.val));
-            const lowestPlayers = rolls.filter(r => r.val === minRoll);
-
-            let html = rolls.map(r => `
-                <div style="padding:7px; border-bottom:1px solid #2a2a35; ${r.val === minRoll ? 'color:#ff8a8a;' : ''}">
-                    🎲 <b>${r.name}</b>: выбросил <span style="color:#ff4d5a; font-weight:900; font-size:19px;">${r.val}</span>
-                </div>
-            `).join('');
-
-            if (lowestPlayers.length > 1) {
-                // Ничья! Одинаковое минимальное число — перебрасываем!
-                if (navigator.vibrate) navigator.vibrate([50, 40, 50]);
-                html += `
-                    <div style="margin-top:10px; padding:10px; border-radius:10px; background:rgba(255,170,0,0.18); border:1px solid #ffaa00; color:#ffd54f; font-weight:bold; font-size:13px;">
-                        ⚔️ НИЧЬЯ (${minRoll} и ${minRoll})! Перебросьте кости!
-                    </div>
-                `;
-                resBox.innerHTML = html;
-                return;
-            }
-
-            resBox.innerHTML = html;
-            showLoser(lowestPlayers[0].idx);
-        }
-
-        // Показ проигравшего и приоритет своего желания от победителя
-        function showLoser(loserIdx) {
-            if (navigator.vibrate) navigator.vibrate([90, 50, 140]);
-            playTone(220, 0.35, 'sawtooth', 0.16);
-
-            const loserObj = players[loserIdx];
-            currentLoser = loserObj.name;
-            document.getElementById('loser-name').innerText = currentLoser;
-
-            // Ищем игроков, которые НЕ проиграли и вписали своё желание
-            const customDesires = players
-                .filter((_, idx) => idx !== loserIdx && players[idx].desire && players[idx].desire.trim() !== '')
-                .map(p => ({ from: p.name, text: p.desire.trim() }));
-
-            if (customDesires.length > 0) {
-                const picked = customDesires[Math.floor(Math.random() * customDesires.length)];
-                currentDesire = picked.text;
-                document.getElementById('desire-suggestion').innerHTML =
-                    `<span style="color:#ff4d5a; font-weight:bold;">🎯 Загадал ${picked.from}:</span><br>${currentDesire}`;
-            } else {
-                pickRandomDesire();
-            }
-
-            document.getElementById('round-result').style.display = 'block';
-        }
-
-        function pickRandomDesire() {
+        function pickRandomDesireOverlay() {
             currentDesire = DESIRE_IDEAS[Math.floor(Math.random() * DESIRE_IDEAS.length)];
-            document.getElementById('desire-suggestion').innerHTML =
-                `<span style="color:#aaa; font-size:11px;">💡 Идея из банка (всего ${DESIRE_IDEAS.length} шт.):</span><br>${currentDesire}`;
+            document.getElementById('desire-source-label').innerText = `🎲 Желание из банка (${DESIRE_IDEAS.length} шт.):`;
+            document.getElementById('desire-final-text').innerText = currentDesire;
         }
 
-        // 5. Трекер долгов (Правило №5 — 30 дней)
+        function closeShowOverlay() {
+            document.getElementById('show-overlay').style.display = 'none';
+        }
+
+        // 6. Трекер долгов (Правило №5 — 30 дней)
         function saveToDebts() {
             const custom = prompt(`Желание для игрока «${currentLoser}» (срок 30 дней):`, currentDesire);
             if (!custom || !custom.trim()) return;
@@ -794,6 +780,7 @@
             });
             localStorage.setItem('rotd_debts', JSON.stringify(debts));
             updateDebtBadge();
+            closeShowOverlay();
             alert('Записано в «Долги на 30 дней»!');
         }
 
@@ -830,7 +817,6 @@
             renderDebts();
         }
 
-        // Отрисовка 13 правил
         document.getElementById('rules-container').innerHTML = RULES_LIST.map((r, i) => `
             <div class="rule-card"><span class="rule-num">${i + 1}.</span>${r}</div>
         `).join('');
