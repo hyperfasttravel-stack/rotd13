@@ -304,6 +304,7 @@
                     <div class="wheel-pointer"></div>
                     <canvas id="wheel" width="250" height="250"></canvas>
                 </div>
+                <div id="wheel-hype-text" style="text-align:center; font-size:13px; font-weight:bold; color:#ff8a8a; min-height:20px; margin:6px 0;">Кто попадёт под раздачу сегодня?</div>
                 <button class="btn-main" id="spin-btn" onclick="spinWheel()">🔥 КРУТИТЬ РУЛЕТКУ</button>
             </div>
 
@@ -402,11 +403,25 @@
             "Угостить кофе или водой первого встречного человека на локации."
         ];
 
+        const PLAYER_COLORS = [
+            { name: "Красный", hex: "#e50914" },
+            { name: "Неон-голубой", hex: "#00d4ff" },
+            { name: "Фиолетовый", hex: "#b400ff" },
+            { name: "Изумрудный", hex: "#00e676" },
+            { name: "Золотой", hex: "#ffd700" },
+            { name: "Оранжевый", hex: "#ff6d00" },
+            { name: "Розовый", hex: "#ff2a85" },
+            { name: "Белый", hex: "#e2e8f0" }
+        ];
+
         let rawPlayers = JSON.parse(localStorage.getItem('rotd_players_v3') || 'null');
         let players = rawPlayers || [
-            { name: "Игрок 1", desire: "" },
-            { name: "Игрок 2", desire: "" }
+            { name: "Игрок 1", desire: "", color: "#e50914" },
+            { name: "Игрок 2", desire: "", color: "#00d4ff" }
         ];
+        players.forEach((p, idx) => {
+            if (!p.color) p.color = PLAYER_COLORS[idx % PLAYER_COLORS.length].hex;
+        });
         let debts = JSON.parse(localStorage.getItem('rotd_debts') || '[]');
         let currentLoser = '';
         let currentDesire = '';
@@ -527,12 +542,55 @@
             const desire = desInp.value.trim();
             if (!name) { alert('Введите имя игрока!'); return; }
             if (players.length >= 8) { alert('Максимум 8 игроков'); return; }
-            players.push({ name, desire });
+            const nextColor = PLAYER_COLORS[players.length % PLAYER_COLORS.length].hex;
+            players.push({ name, desire, color: nextColor });
             nameInp.value = '';
             desInp.value = '';
             haptic();
-            playTone(640, 0.07);
+            playTone(640);
             savePlayers();
+        }
+
+        function cyclePlayerColor(idx) {
+            const curHex = players[idx].color || PLAYER_COLORS[0].hex;
+            const curPos = PLAYER_COLORS.findIndex(c => c.hex.toLowerCase() === curHex.toLowerCase());
+            const nextObj = PLAYER_COLORS[(curPos + 1) % PLAYER_COLORS.length];
+            players[idx].color = nextObj.hex;
+            haptic();
+            playTone(580);
+            savePlayers();
+        }
+
+        function editPlayerName(idx) {
+            const p = players[idx];
+            const nextName = prompt('Изменить имя игрока:', p.name);
+            if (!nextName || !nextName.trim()) return;
+            players[idx].name = nextName.trim();
+            haptic();
+            savePlayers();
+        }
+
+        function renderPlayers() {
+            const box = document.getElementById('players-list');
+            box.innerHTML = players.map((p, i) => {
+                const col = p.color || PLAYER_COLORS[i % PLAYER_COLORS.length].hex;
+                return `
+                <div style="background:rgba(20,20,28,0.85); border:1.5px solid ${col}; box-shadow:0 0 10px ${col}33; border-radius:10px; padding:8px 10px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                    <div style="flex:1; min-width:0;">
+                        <div style="font-weight:bold; font-size:14px; color:${col}; text-shadow:0 0 8px ${col}66; display:flex; align-items:center; gap:6px;">
+                            <span>${p.name}</span>
+                            <span onclick="editPlayerName(${i})" style="cursor:pointer; font-size:13px;" title="Изменить имя">✏️</span>
+                            <span onclick="cyclePlayerColor(${i})" style="cursor:pointer; font-size:14px; background:${col}28; border:1px solid ${col}; border-radius:6px; padding:1px 5px;" title="Сменить цвет игрока">🎨</span>
+                        </div>
+                        <div style="font-size:11.5px; color:${p.desire ? '#ff8a8a' : '#888'}; margin-top:2px;">
+                            ${p.desire ? '🔒 Желание засекречено' : '🎲 Желание не вписано (из банка)'}
+                        </div>
+                    </div>
+                    <button onclick="editPlayerDesire(${i})" style="background:rgba(255,255,255,0.1); border:1px solid #666; color:#fff; border-radius:6px; padding:5px 8px; font-size:11px; cursor:pointer;">🔒 Загадать</button>
+                    <span onclick="removePlayer(${i})" style="color:#ff4d5a; font-weight:bold; font-size:18px; cursor:pointer; padding:0 4px;">×</span>
+                </div>
+                `;
+            }).join('');
         }
 
         function editPlayerDesire(idx) {
@@ -592,6 +650,14 @@
         }
 
         // Режим А: Колесо рулетки
+        const HYPE_LINES = [
+            "🔥 Колесо судьбы запущено...",
+            "😬 Кто-то сейчас сильно пожалеет...",
+            "⚡ Правило №1: Желание нельзя отменить!",
+            "👀 Напряжение растёт...",
+            "🎯 Стрелка уже ищет жертву..."
+        ];
+
         function drawWheel() {
             const canvas = document.getElementById('wheel');
             const ctx = canvas.getContext('2d');
@@ -602,41 +668,33 @@
 
             for (let i = 0; i < n; i++) {
                 const angle = wheelAngle + i * arc;
+                const segColor = players[i].color || PLAYER_COLORS[i % PLAYER_COLORS.length].hex;
                 ctx.beginPath();
                 ctx.moveTo(cx, cy);
                 ctx.arc(cx, cy, r, angle, angle + arc);
-                ctx.fillStyle = i % 2 === 0 ? '#181820' : '#8f0007';
+                ctx.fillStyle = segColor;
                 ctx.fill();
                 ctx.lineWidth = 2;
-                ctx.strokeStyle = '#e50914';
+                ctx.strokeStyle = '#0b0b0e';
                 ctx.stroke();
 
                 ctx.save();
                 ctx.translate(cx, cy);
                 ctx.rotate(angle + arc / 2);
                 ctx.textAlign = 'right';
-                ctx.fillStyle = '#fff';
+                ctx.fillStyle = (segColor === '#ffd700' || segColor === '#e2e8f0' || segColor === '#00e676' || segColor === '#00d4ff') ? '#0b0b0e' : '#ffffff';
                 ctx.font = 'bold 14px Arial';
                 ctx.fillText(players[i].name.slice(0, 12), r - 14, 5);
                 ctx.restore();
             }
             ctx.beginPath();
-            ctx.arc(cx, cy, 18, 0, 2 * Math.PI);
+            ctx.arc(cx, cy, 20, 0, 2 * Math.PI);
             ctx.fillStyle = '#0b0b0e';
             ctx.fill();
+            ctx.lineWidth = 2.5;
             ctx.strokeStyle = '#fff';
             ctx.stroke();
         }
-
-        function spinWheel() {
-            if (isSpinning) return;
-            isSpinning = true;
-            const btn = document.getElementById('spin-btn');
-            if (btn) {
-                btn.disabled = true;
-                btn.style.opacity = '0.5';
-                btn.innerText = '⏳ КРУТИТСЯ...';
-            }
             haptic();
 
             const extraSpins = (5 + Math.random() * 5) * 2 * Math.PI;
@@ -775,9 +833,9 @@
         }
 
         // 5. КИНЕМАТОГРАФИЧНЫЙ ПОКАЗ ПО ЦЕНТРУ ЭКРАНА
-        function showLoser(loserIdx) {
-            if (navigator.vibrate) navigator.vibrate([100, 60, 160]);
-            playTone(190, 0.45, 'sawtooth', 0.24);
+            const loserColor = loserObj.color || '#ff1e2d';
+            verdictEl.style.textShadow = `0 0 12px ${loserColor}, 0 0 28px ${loserColor}, 0 0 50px ${loserColor}`;
+            verdictEl.innerHTML = `<span style="color:${loserColor};">${currentLoser}</span><br>ПРОИГРАЛ!`;
 
             const loserObj = players[loserIdx];
             currentLoser = loserObj.name;
