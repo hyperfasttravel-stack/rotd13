@@ -287,7 +287,7 @@
                 <div id="lock-player-name" style="font-size:20px; font-weight:900; color:#fff; margin:4px 0;"></div>
                 <div id="lock-desire-text" style="font-size:14px; color:#e6e6e6; background:rgba(0,0,0,0.45); padding:10px; border-radius:8px; margin:8px 0;"></div>
                 <div style="font-size:11px; color:#aaa; margin-bottom:8px;">Игра заблокирована, пока Судья не скажет «Хорошо»</div>
-                <a href="https://github.io" target="_blank" style="display:block; width:100%; padding:10px; margin-bottom:6px; border-radius:10px; background:rgba(0, 212, 255, 0.16); color:#00e5ff; border:1px solid #00d4ff; text-decoration:none; font-weight:bold; font-size:13px;">🗺 Выбрать место на карте Fast Travel</a>
+                <a href="https://hyperfasttravel-stack.github.io/rotd13/" target="_blank" style="display:block; width:100%; padding:10px; margin-bottom:6px; border-radius:10px; background:rgba(0, 212, 255, 0.16); color:#00e5ff; border:1px solid #00d4ff; text-decoration:none; font-weight:bold; font-size:13px;">🗺 Выбрать место на карте Fast Travel</a>
                 <button class="btn-green" onclick="judgeApproveNow()">✅ Судья: Выполнено!</button>
                 <button class="btn-secondary" onclick="moveActiveToDebts()">📌 Не осилил → в «Долги на 30 дней»</button>
             </div>
@@ -346,7 +346,7 @@
                 <div id="desire-final-text" class="neon-desire-text"></div>
             </div>
             <button class="btn-secondary" id="reroll-bank-btn" style="display:none;" onclick="pickRandomDesireOverlay()">🎲 Другая идея из банка (25 шт.)</button>
-            <a href="https://github.io" target="_blank" style="display:block; width:100%; padding:11px; margin-top:8px; border-radius:10px; background:rgba(0, 212, 255, 0.16); color:#00e5ff; border:1.5px solid #00d4ff; text-decoration:none; font-weight:bold; font-size:13px; box-shadow:0 0 14px rgba(0, 212, 255, 0.3);">🗺 Посмотреть локации на карте</a>
+            <a href="https://hyperfasttravel-stack.github.io/rotd13/" target="_blank" style="display:block; width:100%; padding:11px; margin-top:8px; border-radius:10px; background:rgba(0, 212, 255, 0.16); color:#00e5ff; border:1.5px solid #00d4ff; text-decoration:none; font-weight:bold; font-size:13px; box-shadow:0 0 14px rgba(0, 212, 255, 0.3);">🗺 Посмотреть локации на карте</a>
             <button class="btn-green" onclick="acceptDesireNow()">✅ Выполнить сейчас</button>
             <button class="btn-main" onclick="saveToDebts()">📌 Записать в «Долги на 30 дней»</button>
         </div>
@@ -354,7 +354,7 @@
 
     <div class="map-promo-bar">
         <div style="font-size:12px; color:#ccc;">Ищешь локацию для спора?</div>
-        <a href="https://github.io" target="_blank">🗺 Карта Fast Travel</a>
+        <a href="https://hyperfasttravel-stack.github.io/rotd13/" target="_blank">🗺 Карта Fast Travel</a>
     </div>
 
     <script>
@@ -628,46 +628,6 @@
             ctx.stroke();
         }
 
-                } else {
-                    isSpinning = false;
-                    const pointerAngle = (1.5 * Math.PI - (wheelAngle % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-                    const winnerIdx = Math.floor(pointerAngle / arc) % n;
-                    setTimeout(() => showLoser(winnerIdx), 450);
-                }
-
-            const extraSpins = (5 + Math.random() * 5) * 2 * Math.PI;
-            const startAngle = wheelAngle;
-            const targetAngle = startAngle + extraSpins;
-            const duration = 3600;
-            const startTime = performance.now();
-            let lastSector = -1;
-
-            function animate(now) {
-                const elapsed = now - startTime;
-                const progress = Math.min(elapsed / duration, 1);
-                const ease = 1 - Math.pow(1 - progress, 4);
-                wheelAngle = startAngle + (targetAngle - startAngle) * ease;
-                drawWheel();
-
-                const n = players.length;
-                const arc = (2 * Math.PI) / n;
-                const curSector = Math.floor((wheelAngle % (2 * Math.PI)) / arc);
-                if (curSector !== lastSector) {
-                    lastSector = curSector;
-                    playTone(760, 0.035, 'triangle', 0.14);
-                }
-
-                if (progress < 1) {
-                    requestAnimationFrame(animate);
-                } else {
-                    isSpinning = false;
-                    const pointerAngle = (1.5 * Math.PI - (wheelAngle % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-                    const winnerIdx = Math.floor(pointerAngle / arc) % n;
-                    setTimeout(() => showLoser(winnerIdx), 450);
-                }
-            }
-            requestAnimationFrame(animate);
-        }
         function spinWheel() {
             if (isSpinning) return;
             isSpinning = true;
