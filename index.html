@@ -260,6 +260,7 @@
 
     <div class="tabs">
         <button class="tab-btn active" onclick="switchTab('play', this)">🎰 Раунд</button>
+        <button class="tab-btn" onclick="switchTab('bank', this)">🎁 Запас (<span id="bank-cnt">0</span>)</button>
         <button class="tab-btn" onclick="switchTab('debts', this)">⏳ Долги (<span id="debt-cnt">0</span>)</button>
         <button class="tab-btn" onclick="switchTab('rules', this)">📜 13 Правил</button>
     </div>
@@ -321,7 +322,13 @@
             </div>
         </div>
     </div>
-
+    <div id="tab-bank" class="section">
+        <div class="panel">
+            <h3>🎁 Право загадать желание (Запас)</h3>
+            <p style="font-size:12px; color:#aaa; margin:0 0 10px;">Победитель должен загадать желание проигравшему до следующего 13-го числа (30 дней), иначе право сгорит.</p>
+            <div id="bank-list"></div>
+        </div>
+    </div>
     <div id="tab-debts" class="section">
         <div class="panel">
             <h3>⏳ Активные желания (Срок — 30 дней)</h3>
@@ -350,6 +357,9 @@
             <a href="https://hyperfasttravel-stack.github.io/rotd13/" target="_blank" style="display:block; width:100%; padding:11px; margin-top:8px; border-radius:10px; background:rgba(0, 212, 255, 0.16); color:#00e5ff; border:1.5px solid #00d4ff; text-decoration:none; font-weight:bold; font-size:13px; box-shadow:0 0 14px rgba(0, 212, 255, 0.3);">🗺 Посмотреть локации на карте</a>
             <button class="btn-green" onclick="acceptDesireNow()">✅ Выполнить сейчас</button>
             <button class="btn-main" onclick="saveToDebts()">📌 Записать в «Долги на 30 дней»</button>
+            <button class="btn-secondary" style="border-color:#ffd54f; color:#ffd54f;" onclick="saveToBankLater()">⏳ Загадать позже (в Запас)</button>
+        </div>
+            
         </div>
     </div>
 
@@ -424,6 +434,7 @@
         });
         let debts = JSON.parse(localStorage.getItem('rotd_debts') || '[]');
         let currentLoser = '';
+        let currentWinner = '';
         let currentDesire = '';
         let wheelAngle = 0;
         let isSpinning = false;
@@ -525,6 +536,8 @@
             btn.classList.add('active');
             document.getElementById('tab-' + tabName).classList.add('active');
             if (tabName === 'debts') renderDebts();
+            if (tabName === 'debts') renderDebts();
+            if (tabName === 'bank') renderBank();
         }
 
         // 3. Управление игроками и скрытыми желаниями
@@ -831,6 +844,8 @@
 
             const loserObj = players[loserIdx];
             currentLoser = loserObj.name;
+            const otherPlayers = players.filter((_, idx) => idx !== loserIdx);
+            currentWinner = otherPlayers.length === 1 ? otherPlayers[0].name : (otherPlayers.map(p => p.name).join(' / ') || 'Победитель');
             const loserColor = loserObj.color || '#ff1e2d';
 
             // Раскрываем ТОЛЬКО желание победителя (того, кто НЕ проиграл)
@@ -999,6 +1014,101 @@
         drawWheel();
         updateDebtBadge();
         applyTaskLockUI();
+             let wishBank = JSON.parse(localStorage.getItem('rotd_wish_bank') || '[]');
+
+     function cleanExpiredBank() {
+         const now = Date.now();
+         const valid = wishBank.filter(item => item.expiresAt > now);
+         if (valid.length !== wishBank.length) {
+             wishBank = valid;
+             localStorage.setItem('rotd_wish_bank', JSON.stringify(wishBank));
+         }
+     }
+
+     function getNext13thTimestamp() {
+         const now = new Date();
+         let target = new Date(now.getFullYear(), now.getMonth(), 13, 23, 59, 59);
+         if (now.getDate() >= 13) {
+             target = new Date(now.getFullYear(), now.getMonth() + 1, 13, 23, 59, 59);
+         }
+         return target.getTime();
+     }
+
+     function saveToBankLater() {
+         let winnerName = currentWinner;
+         if (players.length > 2) {
+             const ask = prompt(`Кто из победителей забирает право загадать желание игроку «${currentLoser}»?`, currentWinner);
+             if (!ask || !ask.trim()) return;
+             winnerName = ask.trim();
+         }
+         const deadline = Math.max(getNext13thTimestamp(), Date.now() + 30 * 24 * 60 * 60 * 1000);
+         wishBank.unshift({
+             id: Date.now(),
+             winner: winnerName,
+             loser: currentLoser,
+             expiresAt: deadline
+         });
+         localStorage.setItem('rotd_wish_bank', JSON.stringify(wishBank));
+         updateBankBadge();
+         closeShowOverlay();
+         alert(`🎁 Записано в «Запас»! ${winnerName} может загадать желание игроку ${currentLoser} в течение 30 дней (до 13-го числа).`);
+     }
+
+     function updateBankBadge() {
+         cleanExpiredBank();
+         const el = document.getElementById('bank-cnt');
+         if (el) el.innerText = wishBank.length;
+     }
+
+     function renderBank() {
+         cleanExpiredBank();
+         const list = document.getElementById('bank-list');
+         if (!list) return;
+         if (wishBank.length === 0) {
+             list.innerHTML = '<div style="color:#777; text-align:center; padding:15px;">В запасе пока нет неиспользованных желаний.</div>';
+             return;
+         }
+         list.innerHTML = wishBank.map(item => {
+             const msLeft = Math.max(0, item.expiresAt - Date.now());
+             const daysLeft = Math.floor(msLeft / (1000 * 60 * 60 * 24));
+             const hoursLeft = Math.floor((msLeft % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+             return `
+                 <div class="debt-item" style="border-color:rgba(255, 213, 79, 0.55);">
+                     <div style="display:flex; justify-content:space-between; align-items:center;">
+                         <b style="color:#ffd54f; font-size:14px;">👑 Загадывает: ${item.winner}</b>
+                         <span style="font-size:11px; color:#ff8a8a;">Сгорит через: ${daysLeft} дн. ${hoursLeft} ч.</span>
+                     </div>
+                     <div style="margin:6px 0; color:#e6e6e6; font-size:13px;">Должник: <b>${item.loser}</b></div>
+                     <button class="btn-main" style="padding:8px; font-size:13px;" onclick="useBankWish(${item.id})">🎯 Придумал — загадать сейчас!</button>
+                 </div>
+             `;
+         }).join('');
+     }
+
+     function useBankWish(id) {
+         const item = wishBank.find(x => x.id === id);
+         if (!item) return;
+         const wishText = prompt(`«${item.winner}» загадывает желание игроку «${item.loser}»:`, '');
+         if (!wishText || !wishText.trim()) return;
+
+         debts.unshift({
+             id: Date.now(),
+             player: item.loser,
+             text: `${wishText.trim()} (от ${item.winner})`,
+             expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000
+         });
+         localStorage.setItem('rotd_debts', JSON.stringify(debts));
+
+         wishBank = wishBank.filter(x => x.id !== id);
+         localStorage.setItem('rotd_wish_bank', JSON.stringify(wishBank));
+
+         updateBankBadge();
+         updateDebtBadge();
+         renderBank();
+         alert(`✅ Желание загадано и перенесено в «Долги на 30 дней» для игрока ${item.loser}!`);
+     }
+
+     updateBankBadge();
     </script>
 </body>
 </html>
