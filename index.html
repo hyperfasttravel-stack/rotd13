@@ -262,6 +262,7 @@
         <button class="tab-btn active" onclick="switchTab('play', this)">🎰 Раунд</button>
         <button class="tab-btn" onclick="switchTab('bank', this)">🎁 Запас (<span id="bank-cnt">0</span>)</button>
         <button class="tab-btn" onclick="switchTab('debts', this)">⏳ Долги (<span id="debt-cnt">0</span>)</button>
+        <button class="tab-btn" onclick="switchTab('stats', this)">🏆 Рейтинг</button>
         <button class="tab-btn" onclick="switchTab('rules', this)">📜 13 Правил</button>
     </div>
 
@@ -272,8 +273,12 @@
             <div style="display:flex; flex-direction:column; gap:6px;">
                 <input type="text" id="player-input" placeholder="Имя игрока (например, Макс)">
                 <div style="display:flex; gap:6px; align-items:center;">
-                    <input type="text" id="player-desire-input" placeholder="Своё желание или жми 🎲">
-                    <button type="button" onclick="fillBankIdea()" style="background:#1c1c24; border:1px solid #ff4d5a; color:#ff8a8a; border-radius:10px; padding:10px 12px; cursor:pointer; font-size:16px;" title="Взять идею из банка">🎲</button>
+                    <input type="text" id="player-desire-input" placeholder="Тайное желание или жми 🎲">
+                    <button type="button" onclick="fillBankIdea()" style="background:#1c1c24; border:1px solid #ff4d5a; color:#ff8a8a; border-radius:10px; padding:10px 12px; cursor:pointer; font-size:16px;" title="Взять желание из банка">🎲</button>
+                </div>
+                <div style="display:flex; gap:6px; align-items:center;">
+                    <input type="text" id="player-excuse-input" placeholder="Отмазка для прохожих (Правило №9) или 🎭">
+                    <button type="button" onclick="fillBankExcuse()" style="background:#1c1c24; border:1px solid #00d4ff; color:#00e5ff; border-radius:10px; padding:10px 12px; cursor:pointer; font-size:16px;" title="Взять отмазку из банка">🎭</button>
                     <button class="btn-main" style="width:auto; margin:0; padding:10px 18px; font-size:18px;" onclick="addPlayer()">+</button>
                 </div>
             </div>
@@ -315,9 +320,24 @@
                 <button class="btn-secondary" onclick="initCards()">🔄 Перетасовать колоду</button>
             </div>
 
+            <div class="mode-switch" style="flex-wrap:wrap;">
+                <button class="mode-btn active" onclick="setMode('wheel', this)">🎡 Рулетка</button>
+                <button class="mode-btn" onclick="setMode('cards', this)">🃏 Туз Пик</button>
+                <button class="mode-btn" onclick="setMode('dice', this)">🎲 Кости</button>
+                <button class="mode-btn" style="border-color:#ffd700; color:#ffd700;" onclick="setMode('day13', this)">🔥 13-е число</button>
+            </div>
             <div id="arena-dice" style="display:none; text-align:center;">
                 <div id="dice-results" style="margin:10px 0; font-size:15px;"></div>
                 <button class="btn-main" onclick="rollDice()">🎲 БРОСИТЬ КОСТИ</button>
+            </div>
+
+            <div id="arena-day13" style="display:none; text-align:center;">
+                <div style="background:rgba(255,215,0,0.1); border:1px solid #ffd700; border-radius:10px; padding:10px; margin-bottom:10px; font-size:12px; color:#ffe082;">
+                    👑 <b>Спецраунд 13-го числа (Правило №7):</b><br>Одно несгораемое желание! Скиньтесь на «Камень, ножницы, бумага» под таймер или выберите проигравшего ниже.
+                </div>
+                <div id="rps-countdown-display" style="font-size:28px; font-weight:900; color:#ffd700; text-shadow:0 0 15px rgba(255,215,0,0.7); min-height:42px; margin:8px 0;">ГОТОВЫ?</div>
+                <button class="btn-main" style="background:linear-gradient(135deg, #ffb300, #e65100); border-color:#ffd700;" onclick="startRpsCountdown()">✊✌️✋ ЗАПУСТИТЬ ОТСЧЁТ К-Н-Б</button>
+                <div id="day13-losers-pick" style="margin-top:12px;"></div>
             </div>
             </div>
         </div>
@@ -336,7 +356,13 @@
             <div id="debts-list"></div>
         </div>
     </div>
-
+    <div id="tab-stats" class="section">
+        <div class="panel">
+            <h3>🏆 Таблица славы и позора ROTD</h3>
+            <p style="font-size:12px; color:#aaa; margin:0 0 10px;">Учёт выполненных желаний, текущих долгов и выбывших по Правилу №10.</p>
+            <div id="stats-table-box"></div>
+        </div>
+    </div>
     <div id="tab-rules" class="section">
         <div class="panel">
             <h3>📜 Кодекс ROTD (13 Правил)</h3>
@@ -352,8 +378,13 @@
             <div class="neon-desire-card">
                 <div id="desire-source-label" style="font-size:12px; color:#ff8a8a; text-transform:uppercase; letter-spacing:1px;"></div>
                 <div id="desire-final-text" class="neon-desire-text"></div>
+                <div style="margin-top:12px; padding-top:10px; border-top:1px dashed rgba(0,212,255,0.4);">
+                    <div id="excuse-source-label" style="font-size:11px; color:#00e5ff; text-transform:uppercase;">🎭 Отмазка для прохожих (Правило №9):</div>
+                    <div id="excuse-final-text" style="font-size:14px; font-weight:bold; color:#b8eaff; margin-top:4px;"></div>
+                </div>
             </div>
-            <button class="btn-secondary" id="reroll-bank-btn" style="display:none;" onclick="pickRandomDesireOverlay()">🎲 Другая идея из банка (25 шт.)</button>
+            <button class="btn-secondary" id="reroll-bank-btn" style="display:none;" onclick="pickRandomDesireOverlay()">🎲 Другое желание из банка</button>
+            <button class="btn-secondary" id="reroll-excuse-btn" style="border-color:#00d4ff; color:#00e5ff;" onclick="pickRandomExcuseOverlay()">🎭 Другая отмазка</button>
             <a href="https://hyperfasttravel-stack.github.io/fast_travel_map2.0/?src=rotd13" target="_blank" style="display:block; width:100%; padding:11px; margin-top:8px; border-radius:10px; background:rgba(0, 212, 255, 0.16); color:#00e5ff; border:1.5px solid #00d4ff; text-decoration:none; font-weight:bold; font-size:13px; box-shadow:0 0 14px rgba(0, 212, 255, 0.3);">🗺 Посмотреть локации на карте</a>
             <button class="btn-green" onclick="acceptDesireNow()">✅ Выполнить сейчас</button>
             <button class="btn-main" onclick="saveToDebts()">📌 Записать в «Долги на 30 дней»</button>
@@ -485,11 +516,34 @@
             } catch (e) {}
         }
 
+     const EXCUSE_IDEAS = [
+         "Проиграл спор жене / девушке — теперь честно отрабатываю.",
+         "Готовлюсь к сдаче норм ГТО, тренер велел делать разминку везде.",
+         "Снимаем социальный эксперимент для студенческого проекта по психологии.",
+         "У меня челлендж: 30 дней выхожу из зоны комфорта по утрам.",
+         "Поспорил с коллегами на работе на ящик лимонада.",
+         "Врач прописал делать это каждый час для кровообращения!",
+         "Проверяю, насколько люди вокруг с чувством юмора.",
+         "Репетирую сценку для театрального кружка, не обращайте внимания.",
+         "Сорвал спину на даче — спасает только это упражнение.",
+         "Брат попросил проверить, реально ли это сделать на спор."
+     ];
+
+     let currentExcuse = '';
+     let isCurrentRound13 = false;
+
      function fillBankIdea() {
          haptic();
          playTone(620);
          const inp = document.getElementById('player-desire-input');
          inp.value = DESIRE_IDEAS[Math.floor(Math.random() * DESIRE_IDEAS.length)];
+     }
+
+     function fillBankExcuse() {
+         haptic();
+         playTone(620);
+         const inp = document.getElementById('player-excuse-input');
+         inp.value = EXCUSE_IDEAS[Math.floor(Math.random() * EXCUSE_IDEAS.length)];
      }
 
      function haptic() {
@@ -538,6 +592,7 @@
             if (tabName === 'debts') renderDebts();
             if (tabName === 'debts') renderDebts();
             if (tabName === 'bank') renderBank();
+            if (tabName === 'stats') renderStatsTable();
         }
 
         // 3. Управление игроками и скрытыми желаниями
@@ -549,16 +604,19 @@
         }
 
         function addPlayer() {
-            const nameInp = document.getElementById('player-input');
-            const desInp = document.getElementById('player-desire-input');
-            const name = nameInp.value.trim();
-            const desire = desInp.value.trim();
-            if (!name) { alert('Введите имя игрока!'); return; }
-            if (players.length >= 8) { alert('Максимум 8 игроков'); return; }
-            const nextColor = PLAYER_COLORS[players.length % PLAYER_COLORS.length].hex;
-            players.push({ name, desire, color: nextColor });
-            nameInp.value = '';
-            desInp.value = '';
+         const nameInp = document.getElementById('player-input');
+         const desInp = document.getElementById('player-desire-input');
+         const excInp = document.getElementById('player-excuse-input');
+         const name = nameInp.value.trim();
+         const desire = desInp.value.trim();
+         const excuse = excInp ? excInp.value.trim() : '';
+         if (!name) { alert('Введите имя игрока!'); return; }
+         if (players.length >= 8) { alert('Максимум 8 игроков'); return; }
+         const nextColor = PLAYER_COLORS[players.length % PLAYER_COLORS.length].hex;
+         players.push({ name, desire, excuse, color: nextColor });
+         nameInp.value = '';
+         desInp.value = '';
+         if (excInp) excInp.value = '';
             haptic();
             playTone(640);
             savePlayers();
@@ -631,6 +689,14 @@
             document.getElementById('arena-wheel').style.display = mode === 'wheel' ? 'block' : 'none';
             document.getElementById('arena-cards').style.display = mode === 'cards' ? 'block' : 'none';
             document.getElementById('arena-dice').style.display = mode === 'dice' ? 'block' : 'none';
+            document.getElementById('arena-wheel').style.display = mode === 'wheel' ? 'block' : 'none';
+            document.getElementById('arena-cards').style.display = mode === 'cards' ? 'block' : 'none';
+            document.getElementById('arena-dice').style.display = mode === 'dice' ? 'block' : 'none';
+            document.getElementById('arena-day13').style.display = mode === 'day13' ? 'block' : 'none';
+            isCurrentRound13 = (mode === 'day13');
+            if (mode === 'cards') initCards();
+            if (mode === 'day13') renderDay13Buttons();
+
             if (mode === 'cards') initCards();
         }
 
@@ -837,7 +903,6 @@
         }
 
         // 5. КИНЕМАТОГРАФИЧНЫЙ ПОКАЗ ПО ЦЕНТРУ ЭКРАНА
-        // 5. КИНЕМАТОГРАФИЧНЫЙ ПОКАЗ ПО ЦЕНТРУ ЭКРАНА
         function showLoser(loserIdx) {
             if (navigator.vibrate) navigator.vibrate([100, 60, 160]);
             playTone(190);
@@ -877,17 +942,32 @@
 
                 setTimeout(() => {
                     verdictEl.style.display = 'none';
+                 const day13Prefix = isCurrentRound13 ? '🔥 [13-Е ЧИСЛО • НЕСГОРАЕМОЕ] ' : '';
+                 if (winnersWithDesire.length > 0) {
+                     const picked = winnersWithDesire[Math.floor(Math.random() * winnersWithDesire.length)];
+                     currentDesire = day13Prefix + picked.text;
+                     document.getElementById('desire-source-label').innerText = `🔓 Тайное желание от ${picked.from}:`;
+                     document.getElementById('desire-final-text').innerText = currentDesire;
+                     rerollBtn.style.display = 'none';
 
-                    if (winnersWithDesire.length > 0) {
-                        const picked = winnersWithDesire[Math.floor(Math.random() * winnersWithDesire.length)];
-                        currentDesire = picked.text;
-                        document.getElementById('desire-source-label').innerText = `🔓 Тайное желание от ${picked.from}:`;
-                        document.getElementById('desire-final-text').innerText = currentDesire;
-                        rerollBtn.style.display = 'none';
-                    } else {
-                        pickRandomDesireOverlay();
-                        rerollBtn.style.display = 'block';
-                    }
+                     if (picked.excuse) {
+                         currentExcuse = picked.excuse;
+                         document.getElementById('excuse-source-label').innerText = `🎭 Отмазка от ${picked.from} (Правило №9):`;
+                         document.getElementById('excuse-final-text').innerText = currentExcuse;
+                     } else {
+                         pickRandomExcuseOverlay();
+                     }
+                 } else {
+                     pickRandomDesireOverlay();
+                     currentDesire = day13Prefix + currentDesire;
+                     document.getElementById('desire-final-text').innerText = currentDesire;
+                     rerollBtn.style.display = 'block';
+                     pickRandomExcuseOverlay();
+                 }
+
+         const winnersWithDesire = players
+             .filter((_, idx) => idx !== loserIdx && players[idx].desire && players[idx].desire.trim() !== '')
+             .map(p => ({ from: p.name, text: p.desire.trim(), excuse: (p.excuse || '').trim() }));
 
                     playTone(540, 0.25, 'triangle', 0.2);
                     desireStageEl.style.display = 'block';
@@ -939,6 +1019,7 @@
             activeLockTask = null;
             localStorage.removeItem('rotd_active_lock');
             applyTaskLockUI();
+            recordPlayerStat(имя_игрока, 'done');
         }
 
         function moveActiveToDebts() {
@@ -1004,6 +1085,7 @@
             localStorage.setItem('rotd_debts', JSON.stringify(debts));
             updateDebtBadge();
             renderDebts();
+            recordPlayerStat(имя_игрока, 'done');
         }
 
         document.getElementById('rules-container').innerHTML = RULES_LIST.map((r, i) => `
@@ -1109,6 +1191,89 @@
      }
 
      updateBankBadge();
+                function pickRandomExcuseOverlay() {
+            currentExcuse = EXCUSE_IDEAS[Math.floor(Math.random() * EXCUSE_IDEAS.length)];
+            document.getElementById('excuse-source-label').innerText = '🎭 Случайная отмазка (Правило №9):';
+            document.getElementById('excuse-final-text').innerText = currentExcuse;
+        }
+
+        function renderDay13Buttons() {
+            const box = document.getElementById('day13-losers-pick');
+            if (!box) return;
+            box.innerHTML = '<div style="font-size:11.5px; color:#aaa; margin-bottom:6px;">Кто проиграл на К-Н-Б? Нажми на его имя:</div>' +
+                players.map((p, idx) => `
+                    <button class="btn-secondary" style="border-color:${p.color || '#ffd700'}; color:${p.color || '#fff'}; margin-top:5px;" onclick="showLoser(${idx})">
+                        🎯 Проиграл: ${p.name}
+                    </button>
+                `).join('');
+        }
+
+        function startRpsCountdown() {
+            const disp = document.getElementById('rps-countdown-display');
+            const steps = ['✊ КАМЕНЬ...', '✌️ НОЖНИЦЫ...', '✋ БУМАГА...', '🔥 РАЗ — ДВА — ТРИ!'];
+            let i = 0;
+            disp.innerText = steps[0];
+            playTone(520);
+            haptic();
+            const iv = setInterval(() => {
+                i++;
+                if (i < steps.length) {
+                    disp.innerText = steps[i];
+                    playTone(i === 3 ? 780 : 520);
+                    haptic();
+                } else {
+                    clearInterval(iv);
+                }
+            }, 650);
+        }
+
+        let rotdHistory = JSON.parse(localStorage.getItem('rotd_history_stats') || '{}');
+
+        function recordPlayerStat(playerName, field) {
+            if (!playerName) return;
+            if (!rotdHistory[playerName]) rotdHistory[playerName] = { done: 0, eliminated: false };
+            if (field === 'done') rotdHistory[playerName].done += 1;
+            if (field === 'eliminate') rotdHistory[playerName].eliminated = !rotdHistory[playerName].eliminated;
+            localStorage.setItem('rotd_history_stats', JSON.stringify(rotdHistory));
+            renderStatsTable();
+        }
+
+        function renderStatsTable() {
+            const box = document.getElementById('stats-table-box');
+            if (!box) return;
+            const allNames = new Set([
+                ...players.map(p => p.name),
+                ...debts.map(d => d.player),
+                ...Object.keys(rotdHistory)
+            ]);
+
+            if (allNames.size === 0) {
+                box.innerHTML = '<div style="color:#777; text-align:center;">Пока нет статистики.</div>';
+                return;
+            }
+
+            box.innerHTML = Array.from(allNames).map(name => {
+                const st = rotdHistory[name] || { done: 0, eliminated: false };
+                const activeDebtsCnt = debts.filter(d => d.player === name).length;
+                const statusBadge = st.eliminated
+                    ? '<span style="background:#ff1744; color:#fff; font-size:10px; padding:2px 6px; border-radius:4px;">💀 ВЫБЫЛ (Пр. №10)</span>'
+                    : '<span style="background:rgba(0,230,118,0.2); color:#69f0ae; font-size:10px; padding:2px 6px; border-radius:4px;">✅ В ИГРЕ</span>';
+
+                return `
+                    <div class="debt-item" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                        <div>
+                            <div style="font-weight:bold; font-size:15px; color:#fff;">${name} ${statusBadge}</div>
+                            <div style="font-size:12px; color:#ccc; margin-top:4px;">
+                                Выполнено: <b style="color:#69f0ae;">${st.done}</b> &nbsp;•&nbsp; В долгах: <b style="color:#ffd54f;">${activeDebtsCnt}</b>
+                            </div>
+                        </div>
+                        <button onclick="recordPlayerStat('${name.replace(/'/g, "\\'")}', 'eliminate')" style="background:rgba(255,255,255,0.08); border:1px solid #555; color:#ff8a80; border-radius:6px; padding:6px 8px; font-size:11px; cursor:pointer;">
+                            ${st.eliminated ? 'Вернуть' : '💀 Дисквал'}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
     </script>
 </body>
 </html>
