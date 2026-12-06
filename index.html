@@ -178,17 +178,19 @@
             padding: 24px;
             text-align: center;
         }
-        .neon-verdict {
-            font-size: 36px;
-            font-weight: 900;
-            text-transform: uppercase;
-            letter-spacing: 2px;
-            color: #fff;
-            text-shadow: 0 0 12px #ff1e2d, 0 0 28px #e50914, 0 0 50px #e50914;
-            opacity: 0;
-            transform: scale(0.85);
-            transition: opacity 0.65s ease, transform 0.65s ease;
-        }
+     .neon-verdict {
+         font-size: 40px;
+         line-height: 1.2;
+         font-weight: 900;
+         text-transform: uppercase;
+         letter-spacing: 1.5px;
+         color: #fff;
+         -webkit-text-stroke: 1px rgba(0, 0, 0, 0.75);
+         text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9), 0 0 14px #e50914;
+         opacity: 0;
+         transform: scale(0.85);
+         transition: opacity 0.65s ease, transform 0.65s ease;
+     }
         .neon-verdict.visible {
             opacity: 1;
             transform: scale(1);
@@ -299,10 +301,11 @@
             </div>
 
             <div id="game-controls-wrap">
-            <div class="mode-switch">
-                <button class="mode-btn active" onclick="setMode('wheel', this)">🎡 Рулетка 13</button>
+            <div class="mode-switch" style="flex-wrap:wrap;">
+                <button class="mode-btn active" onclick="setMode('wheel', this)">🎡 Рулетка</button>
                 <button class="mode-btn" onclick="setMode('cards', this)">🃏 Туз Пик</button>
                 <button class="mode-btn" onclick="setMode('dice', this)">🎲 Кости</button>
+                <button class="mode-btn" id="btn-mode-day13" style="border-color:#ffd700; color:#ffd700;" onclick="setMode('day13', this)">🔥 13-е число</button>
             </div>
 
             <div id="arena-wheel">
@@ -310,7 +313,7 @@
                     <div class="wheel-pointer"></div>
                     <canvas id="wheel" width="250" height="250"></canvas>
                 </div>
-                <div id="wheel-hype-text" style="text-align:center; font-size:13px; font-weight:bold; color:#ff8a8a; min-height:20px; margin:6px 0;">Кто попадёт под раздачу сегодня?</div>
+                <div id="wheel-hype-text" style="text-align:center; font-size:15px; font-weight:800; color:#ff4d5a; background:rgba(229,9,20,0.12); border:1px solid rgba(229,9,20,0.4); border-radius:10px; padding:8px 10px; min-height:38px; display:flex; align-items:center; justify-content:center; margin:8px 0; transition:opacity 0.35s ease;">Кто попадёт под раздачу сегодня?</div>
                 <button class="btn-main" id="spin-btn" onclick="spinWheel()">🔥 КРУТИТЬ РУЛЕТКУ</button>
             </div>
 
@@ -320,12 +323,6 @@
                 <button class="btn-secondary" onclick="initCards()">🔄 Перетасовать колоду</button>
             </div>
 
-            <div class="mode-switch" style="flex-wrap:wrap;">
-                <button class="mode-btn active" onclick="setMode('wheel', this)">🎡 Рулетка</button>
-                <button class="mode-btn" onclick="setMode('cards', this)">🃏 Туз Пик</button>
-                <button class="mode-btn" onclick="setMode('dice', this)">🎲 Кости</button>
-                <button class="mode-btn" style="border-color:#ffd700; color:#ffd700;" onclick="setMode('day13', this)">🔥 13-е число</button>
-            </div>
             <div id="arena-dice" style="display:none; text-align:center;">
                 <div id="dice-results" style="margin:10px 0; font-size:15px;"></div>
                 <button class="btn-main" onclick="rollDice()">🎲 БРОСИТЬ КОСТИ</button>
@@ -333,11 +330,10 @@
 
             <div id="arena-day13" style="display:none; text-align:center;">
                 <div style="background:rgba(255,215,0,0.1); border:1px solid #ffd700; border-radius:10px; padding:10px; margin-bottom:10px; font-size:12px; color:#ffe082;">
-                    👑 <b>Спецраунд 13-го числа (Правило №7):</b><br>Одно несгораемое желание! Скиньтесь на «Камень, ножницы, бумага» под таймер или выберите проигравшего ниже.
+                    👑 <b>Спецраунд 13-го числа (Правило №7):</b><br>Одно несгораемое желание! Автоматический баттл «Камень, ножницы, бумага» до одного проигравшего.
                 </div>
-                <div id="rps-countdown-display" style="font-size:28px; font-weight:900; color:#ffd700; text-shadow:0 0 15px rgba(255,215,0,0.7); min-height:42px; margin:8px 0;">ГОТОВЫ?</div>
-                <button class="btn-main" style="background:linear-gradient(135deg, #ffb300, #e65100); border-color:#ffd700;" onclick="startRpsCountdown()">✊✌️✋ ЗАПУСТИТЬ ОТСЧЁТ К-Н-Б</button>
-                <div id="day13-losers-pick" style="margin-top:12px;"></div>
+                <div id="rps-arena-grid" style="display:flex; flex-direction:column; gap:8px; margin:10px 0;"></div>
+                <button class="btn-main" id="rps-start-btn" style="background:linear-gradient(135deg, #ffb300, #e65100); border-color:#ffd700;" onclick="playAutoRps()">✊✌️✋ РАЗЫГРАТЬ К-Н-Б</button>
             </div>
             </div>
         </div>
@@ -646,18 +642,21 @@
             box.innerHTML = players.map((p, i) => {
                 const col = p.color || PLAYER_COLORS[i % PLAYER_COLORS.length].hex;
                 return `
-                <div style="background:rgba(20,20,28,0.85); border:1.5px solid ${col}; box-shadow:0 0 10px ${col}33; border-radius:10px; padding:8px 10px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <div style="background:rgba(20,20,28,0.85); border:1.5px solid ${col}; box-shadow:0 0 10px ${col}33; border-radius:10px; padding:8px 10px; display:flex; justify-content:space-between; align-items:center; gap:6px;">
                     <div style="flex:1; min-width:0;">
-                        <div style="font-weight:bold; font-size:14px; color:${col}; text-shadow:0 0 8px ${col}66; display:flex; align-items:center; gap:6px;">
+                        <div style="font-weight:bold; font-size:14px; color:${col}; display:flex; align-items:center; gap:6px;">
                             <span>${p.name}</span>
                             <span onclick="editPlayerName(${i})" style="cursor:pointer; font-size:13px;" title="Изменить имя">✏️</span>
                             <span onclick="cyclePlayerColor(${i})" style="cursor:pointer; font-size:14px; background:${col}28; border:1px solid ${col}; border-radius:6px; padding:1px 5px;" title="Сменить цвет игрока">🎨</span>
                         </div>
-                        <div style="font-size:11.5px; color:${p.desire ? '#ff8a8a' : '#888'}; margin-top:2px;">
-                            ${p.desire ? '🔒 Желание засекречено' : '🎲 Желание не вписано (из банка)'}
+                        <div style="font-size:11px; color:${p.desire ? '#ff8a8a' : '#888'}; margin-top:2px;">
+                            ${p.desire ? '🔒 Желание засекречено' : '🎲 Желание из банка'} &nbsp;•&nbsp; <span style="color:${p.excuse ? '#00e5ff' : '#888'};">${p.excuse ? '🎭 Отмазка скрыта' : '🎭 Из банка'}</span>
                         </div>
                     </div>
-                    <button onclick="editPlayerDesire(${i})" style="background:rgba(255,255,255,0.1); border:1px solid #666; color:#fff; border-radius:6px; padding:5px 8px; font-size:11px; cursor:pointer;">🔒 Загадать</button>
+                    <div style="display:flex; flex-direction:column; gap:4px;">
+                        <button onclick="editPlayerDesire(${i})" style="background:rgba(255,255,255,0.1); border:1px solid #666; color:#fff; border-radius:6px; padding:4px 7px; font-size:11px; cursor:pointer;">🔒 Желание</button>
+                        <button onclick="editPlayerExcuse(${i})" style="background:rgba(0,212,255,0.12); border:1px solid #00d4ff; color:#00e5ff; border-radius:6px; padding:4px 7px; font-size:11px; cursor:pointer;">🎭 Отмазка</button>
+                    </div>
                     <span onclick="removePlayer(${i})" style="color:#ff4d5a; font-weight:bold; font-size:18px; cursor:pointer; padding:0 4px;">×</span>
                 </div>
                 `;
@@ -673,6 +672,15 @@
             savePlayers();
         }
 
+        function editPlayerExcuse(idx) {
+            const p = players[idx];
+            if (!confirm(`Передать телефон игроку «${p.name}», чтобы он тайно вписал отмазку для прохожих (Правило №9)?`)) return;
+            const next = prompt(`Тайная отмазка от «${p.name}» (оставь пустым для случайной из банка):`, '');
+            if (next === null) return;
+            players[idx].excuse = next.trim();
+            savePlayers();
+        }
+
         function removePlayer(idx) {
             if (players.length <= 2) { alert('Для игры нужно минимум 2 игрока'); return; }
             players.splice(idx, 1);
@@ -682,70 +690,30 @@
 
         // 4. Режимы жребия
         function setMode(mode, btn) {
+            if (mode === 'day13' && new Date().getDate() !== 13) {
+                alert('🔒 Спецраунд 13-го числа открывается автоматически только 13-го числа каждого месяца (Правило №7)!');
+                return;
+            }
             haptic();
-            playTone(480, 0.05);
+            playTone(480);
             document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
-            document.getElementById('arena-wheel').style.display = mode === 'wheel' ? 'block' : 'none';
-            document.getElementById('arena-cards').style.display = mode === 'cards' ? 'block' : 'none';
-            document.getElementById('arena-dice').style.display = mode === 'dice' ? 'block' : 'none';
             document.getElementById('arena-wheel').style.display = mode === 'wheel' ? 'block' : 'none';
             document.getElementById('arena-cards').style.display = mode === 'cards' ? 'block' : 'none';
             document.getElementById('arena-dice').style.display = mode === 'dice' ? 'block' : 'none';
             document.getElementById('arena-day13').style.display = mode === 'day13' ? 'block' : 'none';
             isCurrentRound13 = (mode === 'day13');
             if (mode === 'cards') initCards();
-            if (mode === 'day13') renderDay13Buttons();
-
-            if (mode === 'cards') initCards();
+            if (mode === 'day13') initAutoRpsArena();
         }
 
-        // Режим А: Колесо рулетки
         const HYPE_LINES = [
             "🔥 Колесо судьбы запущено...",
             "😬 Кто-то сейчас сильно пожалеет...",
             "⚡ Правило №1: Желание нельзя отменить!",
-            "👀 Напряжение растёт...",
-            "🎯 Стрелка уже ищет жертву..."
+            "👀 Судья уже потирает руки...",
+            "🎯 Стрелка ищет следующую жертву..."
         ];
-
-        function drawWheel() {
-            const canvas = document.getElementById('wheel');
-            const ctx = canvas.getContext('2d');
-            const cx = 125, cy = 125, r = 120;
-            const n = players.length;
-            const arc = (2 * Math.PI) / n;
-            ctx.clearRect(0, 0, 250, 250);
-
-            for (let i = 0; i < n; i++) {
-                const angle = wheelAngle + i * arc;
-                const segColor = players[i].color || PLAYER_COLORS[i % PLAYER_COLORS.length].hex;
-                ctx.beginPath();
-                ctx.moveTo(cx, cy);
-                ctx.arc(cx, cy, r, angle, angle + arc);
-                ctx.fillStyle = segColor;
-                ctx.fill();
-                ctx.lineWidth = 2;
-                ctx.strokeStyle = '#0b0b0e';
-                ctx.stroke();
-
-                ctx.save();
-                ctx.translate(cx, cy);
-                ctx.rotate(angle + arc / 2);
-                ctx.textAlign = 'right';
-                ctx.fillStyle = (segColor === '#ffd700' || segColor === '#e2e8f0' || segColor === '#00e676' || segColor === '#00d4ff') ? '#0b0b0e' : '#ffffff';
-                ctx.font = 'bold 14px Arial';
-                ctx.fillText(players[i].name.slice(0, 12), r - 14, 5);
-                ctx.restore();
-            }
-            ctx.beginPath();
-            ctx.arc(cx, cy, 20, 0, 2 * Math.PI);
-            ctx.fillStyle = '#0b0b0e';
-            ctx.fill();
-            ctx.lineWidth = 2.5;
-            ctx.strokeStyle = '#fff';
-            ctx.stroke();
-        }
 
         function spinWheel() {
             if (isSpinning) return;
@@ -763,7 +731,7 @@
             const extraSpins = (5 + Math.random() * 5) * 2 * Math.PI;
             const startAngle = wheelAngle;
             const targetAngle = startAngle + extraSpins;
-            const duration = 3600;
+            const duration = 4500;
             const startTime = performance.now();
             let lastSector = -1;
 
@@ -775,7 +743,7 @@
                 drawWheel();
 
                 if (hypeEl) {
-                    const lineIdx = Math.min(HYPE_LINES.length - 1, Math.floor(progress * HYPE_LINES.length));
+                    const lineIdx = Math.min(HYPE_LINES.length - 1, Math.floor(elapsed / 850));
                     hypeEl.innerText = HYPE_LINES[lineIdx];
                 }
 
@@ -913,10 +881,13 @@
             currentWinner = otherPlayers.length === 1 ? otherPlayers[0].name : (otherPlayers.map(p => p.name).join(' / ') || 'Победитель');
             const loserColor = loserObj.color || '#ff1e2d';
 
-            // Раскрываем ТОЛЬКО желание победителя (того, кто НЕ проиграл)
             const winnersWithDesire = players
                 .filter((_, idx) => idx !== loserIdx && players[idx].desire && players[idx].desire.trim() !== '')
-                .map(p => ({ from: p.name, text: p.desire.trim() }));
+                .map(p => ({ from: p.name, text: p.desire.trim(), excuse: (p.excuse || '').trim() }));
+
+            const winnersWithExcuseOnly = players
+                .filter((_, idx) => idx !== loserIdx && players[idx].excuse && players[idx].excuse.trim() !== '')
+                .map(p => ({ from: p.name, excuse: p.excuse.trim() }));
 
             const overlay = document.getElementById('show-overlay');
             const verdictEl = document.getElementById('verdict-stage');
@@ -927,8 +898,8 @@
             desireStageEl.classList.remove('visible');
             verdictEl.style.display = 'block';
             verdictEl.classList.remove('visible');
-            verdictEl.style.textShadow = `0 0 12px ${loserColor}, 0 0 28px ${loserColor}, 0 0 50px ${loserColor}`;
-            verdictEl.innerHTML = `<span style="color:${loserColor};">${currentLoser}</span><br>ПРОИГРАЛ!`;
+            verdictEl.style.textShadow = `0 2px 10px rgba(0,0,0,0.95), 0 0 14px ${loserColor}`;
+            verdictEl.innerHTML = `<span style="color:${loserColor}; font-size:44px;">${currentLoser}</span><br><span style="font-size:32px;">ПРОИГРАЛ!</span>`;
 
             overlay.style.display = 'flex';
 
@@ -936,40 +907,49 @@
                 verdictEl.classList.add('visible');
             }, 60);
 
-            // 2. Через 2.2 секунды плавное исчезновение вердикта и раскрытие желания победителя
             setTimeout(() => {
                 verdictEl.classList.remove('visible');
 
                 setTimeout(() => {
                     verdictEl.style.display = 'none';
-                 const day13Prefix = isCurrentRound13 ? '🔥 [13-Е ЧИСЛО • НЕСГОРАЕМОЕ] ' : '';
-                 if (winnersWithDesire.length > 0) {
-                     const picked = winnersWithDesire[Math.floor(Math.random() * winnersWithDesire.length)];
-                     currentDesire = day13Prefix + picked.text;
-                     document.getElementById('desire-source-label').innerText = `🔓 Тайное желание от ${picked.from}:`;
-                     document.getElementById('desire-final-text').innerText = currentDesire;
-                     rerollBtn.style.display = 'none';
+                    const day13Prefix = isCurrentRound13 ? '🔥 [13-Е ЧИСЛО • НЕСГОРАЕМОЕ] ' : '';
 
-                     if (picked.excuse) {
-                         currentExcuse = picked.excuse;
-                         document.getElementById('excuse-source-label').innerText = `🎭 Отмазка от ${picked.from} (Правило №9):`;
-                         document.getElementById('excuse-final-text').innerText = currentExcuse;
-                     } else {
-                         pickRandomExcuseOverlay();
-                     }
-                 } else {
-                     pickRandomDesireOverlay();
-                     currentDesire = day13Prefix + currentDesire;
-                     document.getElementById('desire-final-text').innerText = currentDesire;
-                     rerollBtn.style.display = 'block';
-                     pickRandomExcuseOverlay();
-                 }
+                    if (winnersWithDesire.length > 0) {
+                        const picked = winnersWithDesire[Math.floor(Math.random() * winnersWithDesire.length)];
+                        currentDesire = day13Prefix + picked.text;
+                        document.getElementById('desire-source-label').innerText = `🔓 Тайное желание от ${picked.from}:`;
+                        document.getElementById('desire-final-text').innerText = currentDesire;
+                        rerollBtn.style.display = 'none';
 
-         const winnersWithDesire = players
-             .filter((_, idx) => idx !== loserIdx && players[idx].desire && players[idx].desire.trim() !== '')
-             .map(p => ({ from: p.name, text: p.desire.trim(), excuse: (p.excuse || '').trim() }));
+                        if (picked.excuse) {
+                            currentExcuse = picked.excuse;
+                            document.getElementById('excuse-source-label').innerText = `🎭 Отмазка от ${picked.from} (Правило №9):`;
+                            document.getElementById('excuse-final-text').innerText = currentExcuse;
+                        } else if (winnersWithExcuseOnly.length > 0) {
+                            const pExc = winnersWithExcuseOnly[0];
+                            currentExcuse = pExc.excuse;
+                            document.getElementById('excuse-source-label').innerText = `🎭 Отмазка от ${pExc.from} (Правило №9):`;
+                            document.getElementById('excuse-final-text').innerText = currentExcuse;
+                        } else {
+                            pickRandomExcuseOverlay();
+                        }
+                    } else {
+                        pickRandomDesireOverlay();
+                        currentDesire = day13Prefix + currentDesire;
+                        document.getElementById('desire-final-text').innerText = currentDesire;
+                        rerollBtn.style.display = 'block';
 
-                    playTone(540, 0.25, 'triangle', 0.2);
+                        if (winnersWithExcuseOnly.length > 0) {
+                            const pExc = winnersWithExcuseOnly[0];
+                            currentExcuse = pExc.excuse;
+                            document.getElementById('excuse-source-label').innerText = `🎭 Отмазка от ${pExc.from} (Правило №9):`;
+                            document.getElementById('excuse-final-text').innerText = currentExcuse;
+                        } else {
+                            pickRandomExcuseOverlay();
+                        }
+                    }
+
+                    playTone(680);
                     desireStageEl.style.display = 'block';
                     setTimeout(() => desireStageEl.classList.add('visible'), 50);
                 }, 650);
@@ -1197,35 +1177,85 @@
             document.getElementById('excuse-final-text').innerText = currentExcuse;
         }
 
-        function renderDay13Buttons() {
-            const box = document.getElementById('day13-losers-pick');
+        function initAutoRpsArena() {
+            const box = document.getElementById('rps-arena-grid');
             if (!box) return;
-            box.innerHTML = '<div style="font-size:11.5px; color:#aaa; margin-bottom:6px;">Кто проиграл на К-Н-Б? Нажми на его имя:</div>' +
-                players.map((p, idx) => `
-                    <button class="btn-secondary" style="border-color:${p.color || '#ffd700'}; color:${p.color || '#fff'}; margin-top:5px;" onclick="showLoser(${idx})">
-                        🎯 Проиграл: ${p.name}
-                    </button>
-                `).join('');
+            box.innerHTML = players.map((p, idx) => `
+                <div style="background:rgba(20,20,28,0.9); border:1.5px solid ${p.color || '#ffd700'}; border-radius:12px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center;">
+                    <b style="color:${p.color || '#fff'}; font-size:15px;">${p.name}</b>
+                    <span id="rps-hand-${idx}" style="font-size:28px;">✊</span>
+                </div>
+            `).join('');
         }
 
-        function startRpsCountdown() {
-            const disp = document.getElementById('rps-countdown-display');
-            const steps = ['✊ КАМЕНЬ...', '✌️ НОЖНИЦЫ...', '✋ БУМАГА...', '🔥 РАЗ — ДВА — ТРИ!'];
-            let i = 0;
-            disp.innerText = steps[0];
-            playTone(520);
-            haptic();
-            const iv = setInterval(() => {
-                i++;
-                if (i < steps.length) {
-                    disp.innerText = steps[i];
-                    playTone(i === 3 ? 780 : 520);
+        let isRpsRunning = false;
+        function playAutoRps() {
+            if (isRpsRunning) return;
+            isRpsRunning = true;
+            const btn = document.getElementById('rps-start-btn');
+            if (btn) { btn.disabled = true; btn.style.opacity = '0.5'; }
+
+            const hands = [
+                { icon: '✊', name: 'Камень', beats: '✌️' },
+                { icon: '✌️', name: 'Ножницы', beats: '✋' },
+                { icon: '✋', name: 'Бумага', beats: '✊' }
+            ];
+            const chants = ['✊ КАМЕНЬ...', '✌️ НОЖНИЦЫ...', '✋ БУМАГА...'];
+            let step = 0;
+
+            const animIv = setInterval(() => {
+                playTone(520);
+                haptic();
+                players.forEach((_, idx) => {
+                    const el = document.getElementById(`rps-hand-${idx}`);
+                    if (el) {
+                        el.innerText = hands[step % 3].icon;
+                        el.style.transform = 'scale(1.25)';
+                        setTimeout(() => { el.style.transform = 'scale(1)'; }, 200);
+                    }
+                });
+                if (btn) btn.innerText = chants[step % 3];
+                step++;
+
+                if (step >= 6) {
+                    clearInterval(animIv);
+                    playTone(780);
                     haptic();
-                } else {
-                    clearInterval(iv);
+
+                    // Генерируем бросок: выбираем одного проигравшего и ставим ему проигрывающий знак
+                    const loserIdx = Math.floor(Math.random() * players.length);
+                    const winHand = hands[Math.floor(Math.random() * 3)];
+                    const loseHand = hands.find(h => h.icon === winHand.beats);
+
+                    players.forEach((_, idx) => {
+                        const el = document.getElementById(`rps-hand-${idx}`);
+                        if (el) el.innerText = (idx === loserIdx) ? loseHand.icon : winHand.icon;
+                    });
+
+                    if (btn) {
+                        btn.innerText = `💥 ${players[loserIdx].name} проиграл!`;
+                    }
+                    setTimeout(() => {
+                        showLoser(loserIdx);
+                        isRpsRunning = false;
+                        if (btn) {
+                            btn.disabled = false;
+                            btn.style.opacity = '1';
+                            btn.innerText = '✊✌️✋ РАЗЫГРАТЬ К-Н-Б';
+                        }
+                    }, 1100);
                 }
-            }, 650);
+            }, 420);
         }
+
+        // Проверка даты при старте: если сегодня не 13-е число — ставим замочек на кнопку спецраунда
+        (function checkDay13Lock() {
+            const btn13 = document.getElementById('btn-mode-day13');
+            if (btn13 && new Date().getDate() !== 13) {
+                btn13.innerText = '🔒 13-е число';
+                btn13.style.opacity = '0.55';
+            }
+        })();
 
         let rotdHistory = JSON.parse(localStorage.getItem('rotd_history_stats') || '{}');
 
