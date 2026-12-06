@@ -586,7 +586,6 @@
             btn.classList.add('active');
             document.getElementById('tab-' + tabName).classList.add('active');
             if (tabName === 'debts') renderDebts();
-            if (tabName === 'debts') renderDebts();
             if (tabName === 'bank') renderBank();
             if (tabName === 'stats') renderStatsTable();
         }
@@ -714,6 +713,45 @@
             "👀 Судья уже потирает руки...",
             "🎯 Стрелка ищет следующую жертву..."
         ];
+
+        function drawWheel() {
+            const canvas = document.getElementById('wheel');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const cx = 125, cy = 125, r = 120;
+            const n = players.length;
+            const arc = (2 * Math.PI) / n;
+            ctx.clearRect(0, 0, 250, 250);
+
+            for (let i = 0; i < n; i++) {
+                const angle = wheelAngle + i * arc;
+                const segColor = players[i].color || PLAYER_COLORS[i % PLAYER_COLORS.length].hex;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.arc(cx, cy, r, angle, angle + arc);
+                ctx.fillStyle = segColor;
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#0b0b0e';
+                ctx.stroke();
+
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(angle + arc / 2);
+                ctx.textAlign = 'right';
+                ctx.fillStyle = (segColor === '#ffd700' || segColor === '#e2e8f0' || segColor === '#00e676' || segColor === '#00d4ff') ? '#0b0b0e' : '#ffffff';
+                ctx.font = 'bold 14px Arial';
+                ctx.fillText(players[i].name.slice(0, 12), r - 14, 5);
+                ctx.restore();
+            }
+            ctx.beginPath();
+            ctx.arc(cx, cy, 20, 0, 2 * Math.PI);
+            ctx.fillStyle = '#0b0b0e';
+            ctx.fill();
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = '#fff';
+            ctx.stroke();
+        }
 
         function spinWheel() {
             if (isSpinning) return;
@@ -992,15 +1030,16 @@
             applyTaskLockUI();
         }
 
-        function judgeApproveNow() {
-            if (!confirm('Судья подтверждает: выполнено с полной отдачей (Правило №11)?')) return;
-            haptic();
-            playTone(680);
-            activeLockTask = null;
-            localStorage.removeItem('rotd_active_lock');
-            applyTaskLockUI();
-            recordPlayerStat(имя_игрока, 'done');
-        }
+     function judgeApproveNow() {
+         if (!confirm('Судья подтверждает: выполнено с полной отдачей (Правило №11)?')) return;
+         haptic();
+         playTone(680);
+         const donePlayer = activeLockTask ? activeLockTask.player : '';
+         activeLockTask = null;
+         localStorage.removeItem('rotd_active_lock');
+         applyTaskLockUI();
+         if (donePlayer) recordPlayerStat(donePlayer, 'done');
+     }
 
         function moveActiveToDebts() {
             if (!activeLockTask) return;
@@ -1059,14 +1098,15 @@
             }).join('');
         }
 
-        function completeDebt(id) {
-            if (!confirm('Судья подтвердил выполнение с полной отдачей (Правило №11)?')) return;
-            debts = debts.filter(d => d.id !== id);
-            localStorage.setItem('rotd_debts', JSON.stringify(debts));
-            updateDebtBadge();
-            renderDebts();
-            recordPlayerStat(имя_игрока, 'done');
-        }
+     function completeDebt(id) {
+         if (!confirm('Судья подтвердил выполнение с полной отдачей (Правило №11)?')) return;
+         const targetDebt = debts.find(d => d.id === id);
+         debts = debts.filter(d => d.id !== id);
+         localStorage.setItem('rotd_debts', JSON.stringify(debts));
+         updateDebtBadge();
+         renderDebts();
+         if (targetDebt) recordPlayerStat(targetDebt.player, 'done');
+     }
 
         document.getElementById('rules-container').innerHTML = RULES_LIST.map((r, i) => `
             <div class="rule-card"><span class="rule-num">${i + 1}.</span>${r}</div>
