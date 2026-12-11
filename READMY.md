@@ -28,8 +28,10 @@
 ## 📸 Скриншоты интерфейса
 
 ```markdown
-screenshots/IMG_20261211_174544.jpg
-screenshots/IMG_20261211_174551.jpg
+<p align="center">
+  <img src="screenshots/IMG_20261211_174544.jpg" width="250" />
+  <img src="screenshots/IMG_20261211_174551.jpg" width="250" />
+</p>
 ```
 
 ---
