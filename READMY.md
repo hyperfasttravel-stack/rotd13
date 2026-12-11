@@ -27,10 +27,9 @@
 
 ## 📸 Скриншоты интерфейса
 
-*(Загрузи 2–3 скриншота в папку `screenshots` и раскомментируй строки ниже:)*
 ```markdown
-![Главный экран и рулетка](screenshots/rotd-wheel.png)
-![Финальный экран раунда](screenshots/rotd-result.png)
+screenshots/IMG_20261211_174544.jpg
+screenshots/IMG_20261211_174551.jpg
 ```
 
 ---
