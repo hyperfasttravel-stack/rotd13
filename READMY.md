@@ -29,8 +29,8 @@
 
 ```markdown
 <p align="center">
-  <img src="screenshots/IMG_20261211_174544.jpg" width="250" />
-  <img src="screenshots/IMG_20261211_174551.jpg" width="250" />
+  <img src="screenshotsIMG_20261211_174544.jpg" width="250" />
+  <img src="screenshotsIMG_20261211_174551.jpg" width="250" />
 </p>
 ```
 
